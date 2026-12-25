@@ -8,7 +8,7 @@ const newP = (n = 'Nouveau projet') => ({ v: 1, id: uid(), name: n, client: '', 
 const H = { u: [], r: [] }, snapM = () => JSON.stringify([P.furn, P.room, P.rep]);
 const begin = () => { H.u.push(snapM()); if (H.u.length > 80) H.u.shift(); H.r = [] };
 function edit(f) { begin(); f(); after() }
-function after() { if (Lk.guard()) return; Cf.tidy(); Ph.split(P, H.u.at(-1)); Cotes.tidy(P); restack(P); touch(); drawAll() }
+function after() { if (Lk.guard()) return; Fx.rest(); Cf.tidy(); Ph.split(P, H.u.at(-1)); Cotes.tidy(P); restack(P); touch(); drawAll() }
 function hist(a, b) { if (!a.length) return toast(a === H.u ? 'Rien à annuler' : 'Rien à rétablir'); b.push(snapM()); [P.furn, P.room, P.rep] = JSON.parse(a.pop()); if (!P.furn.find(f => f.id === cur)) cur = P.furn[0]?.id || null; selC = []; Plan.load(P, true); touch(); drawAll() }
 function touch() {
   P.updated = isoD(); if (sharedView) { sharedView = false; P.id = uid(); toast('Copie créée dans vos projets.') }

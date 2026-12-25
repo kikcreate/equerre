@@ -17,6 +17,7 @@ const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,fur
  for(const k in Led.PO)add('led-'+k,Object.keys(TPL).map((t,i)=>({...TPL[t][1](),led:{p:[k],t:'c',i:2},q:1+i%3})));
  {const mk=(f,L)=>{const B=build(f),R=L(f,B);f.eli=[{id:'a',p:R[0],k:'r',s:4,d:30},{id:'b',p:R[1],k:'s',s:4,d:30,n:3}];f.fil={l:[{id:'w',pts:[{p:R[0],u:[0,.5,1],a:[0,0,0]},{p:R[1],u:[1,.5,1],a:[0,0,0]}]},{id:'x',b:1,pts:[{p:R[1],u:[0,.5,1],a:[0,0,0]},{p:'absente',u:[0,0,0],a:[100,200,300]}]}]};return f};
  add('lampes',[mk(exSample(),f=>f.parts.map(p=>p.id)),{...mk(TPL.biblio[1](),(f,B)=>B.parts.filter(p=>/Étagère|Côté/.test(p.n)).map(p=>p.k+'#0')),q:3}])}
+ for(const y of [0,-5,25,400]){const f=exSample();f.vp={h:20,t:'ins',d:'M8'};const d=y-Asm.bbx(f.parts).a[1];f.parts.forEach(p=>p.c[1]+=d);add('pieds'+y,[f])}
  add('led-tout',[{...TPL.biblio[1](),q:3,led:{p:Object.keys(Led.PO),t:'c',i:2}},{...exSample(),led:{p:['sous','montants'],t:'c',i:2}},{...TPL.commode[1](),dj:1,led:{p:['sous'],t:'c',i:2}}]);
  // calques : « Avant » seul, commun, « Après » seul, deux exemplaires dont un gardé, non posé
  {const ph={l:[{id:'av',n:'Avant'},{id:'ap',n:'Après'}],v:'ap',av:'av'},T=['biblio','commode','cbas','biblio','commode'].map((k,i)=>({...TPL[k][1](),id:'m'+i,name:k+i})),it=[{id:'1',f:'m0',ph:['av']},{id:'2',f:'m1'},{id:'3',f:'m2',ph:['ap']},{id:'4',f:'m3',ph:['av']},{id:'5',f:'m3',ph:['ap']}];
