@@ -21,6 +21,9 @@ const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,fur
   add('calques',T,{ph,it});add('calques-milieu',[T[1],T[0],T[2]],{ph,it});add('calques-sans-avant',T,{ph:{...ph,av:undefined},it})}
  // laqué de couleur libre
  add('laque',[{...TPL.cbas[1](),fm:'#336699',mat:'#aabbcc'}]);
+ // réglages d'un élément seul : matière, épaisseur, position, retrait, sur le meuble et sur ses cases
+ {const U=[{m:'noyer'},{m:'#336699'},{e:30},{y:300},{h:200},{sup:1},{aj:[0,-40,0,0,0,-30]},{hd:'aucune'}];let j=0;for(const t of ['biblio','cbas','commode','dressing','sousp','table'])U.forEach((u,i)=>{const f=TPL[t][1](),K=[...new Set(build(f).parts.map(p=>p.k))];K.forEach((k,x)=>{if((x+i)%3)return;const [a,kk]=k.split('|'),n=a?a.split('.').reduce((n,i)=>n.k[i],f.tree):f;(n.po??={})[kk]=u});f.q=1+(j++%2);add('po-'+t+i,[f])})}
+ for(const c of ['tiroirs','app'])add('porte-'+c,[baseF({name:c,W:1200,H:1200,D:600,tree:cols([cell(c,2,'g'),cell(c,2,'d')])})]);
  P=P0;return out});
 const res=await S.evaluate(R=>{const bad=[];let np=0,ch=0;for(const r of R){const L=lireProjet(r.p),pr={...L,id:'x',st:'todo'};
  const cl=L.p.map(x=>[x.r,x.n,x.L,x.l,x.e,mat(x.m).n,x.q*L.meubles[x.f].q,x.ch,!!mat(x.m).g,(x.dc||[]).join(' ; ')].join('|')).sort();np+=cl.length;
@@ -28,5 +31,5 @@ const res=await S.evaluate(R=>{const bad=[];let np=0,ch=0;for(const r of R){cons
  const H=Object.fromEntries(fournitures({...pr,sansChant:true}).map(h=>[h[0],h[1]])),Q={};r.h.forEach(([n,q])=>Q[n]=(Q[n]||0)+q);for(const n in Q)if(Math.abs((H[n]||0)-Q[n])>.021)bad.push(r.p.name+' '+n+' '+H[n]+' <> '+Q[n]);
  const pl=planifier(pr,{chu:[],pan:[],qui:new Map()});const nb=pl.G.reduce((a,g)=>a+g.bins.length,0);if(nb!==r.sh)bad.push(r.p.name+' panneaux '+nb+' <> '+r.sh);
  if(!r.cl.length)continue;const C=lireCSV(r.csv,'a-debit.csv');const cm=C.p.map(x=>[x.r,x.L,x.l,x.e,mat(x.m).n,x.q,x.ch,!!mat(x.m).g,(x.dc||[]).join(' ; ')].join('|')).sort(),rm=r.cl.map(s=>{const v=s.split('|');v.splice(1,1);return v.join('|')}).sort();if(JSON.stringify(cm)!==JSON.stringify(rm)){ch++;if(ch<4)bad.push(r.p.name+' csv '+cm.filter(x=>!rm.includes(x)).slice(0,2)+' <> '+rm.filter(x=>!cm.includes(x)).slice(0,2))}}
- const last=lireProjet(R.at(-1).p);bad.push(...(mat(last.p[0].m).c[0]==='#'&&last.p.every(x=>/^#/.test(x.m)===(mat(x.m).c===x.m))?[]:['teinte laquée']));const v=lireProjet({furn:[]});return {vide:v.p.length,led:R.filter(r=>r.h.some(h=>h[0]==='Ruban LED')).length,n:R.length,np,bad,ch}},ref);
+ const last=lireProjet(R.find(r=>r.p.name==='laque').p);bad.push(...(mat(last.p[0].m).c[0]==='#'&&last.p.every(x=>/^#/.test(x.m)===(mat(x.m).c===x.m))?[]:['teinte laquée']));const v=lireProjet({furn:[]});return {vide:v.p.length,led:R.filter(r=>r.h.some(h=>h[0]==='Ruban LED')).length,n:R.length,np,bad,ch}},ref);
 console.log(JSON.stringify(res,null,1).slice(0,6000),err);fs.writeFileSync('ref.json',JSON.stringify(ref.map(r=>r.p)));await b.close()})()

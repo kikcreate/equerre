@@ -64,28 +64,46 @@ let stretchOn = false;
 // étirer une pièce : la dimension locale la plus proche de l'axe tiré
 function asmAx(p, i) { const m = Asm.mat(p.r)[i].map(Math.abs), k = m.indexOf(Math.max(...m)); return { k, dim: Asm.dims(p)[k], n: p.cyl ? k === 2 ? 'Longueur' : 'Diamètre' : ['Largeur', 'Hauteur', 'Épaisseur'][k] } }
 const ED0 = { ...EDC,
-  stretch: () => stretchOn, stretchTo(p, i, d, thr) { const a = asmAx(p, i), f = F0(), b = Asm.bbx([p]); let v = Math.max(5, Math.round((a.dim + d) / 5) * 5), best = thr; if (guideOn) for (const o of f.parts) if (o !== p) { const q = Asm.bbx([o]); for (const t of [q.a[i], q.b[i]]) { const e = Math.abs(b.b[i] + d - t); if (e < best && a.dim + t - b.b[i] > 4) { best = e; v = r1(a.dim + t - b.b[i]) } } } return { d: v - a.dim, v, k: a.k, s: v / a.dim, n: a.n } },
+  solid: () => solidOn, stretch: () => stretchOn, stretchTo(p, i, d, thr) { const a = asmAx(p, i), f = F0(), b = Asm.bbx([p]); let v = Math.max(5, Math.round((a.dim + d) / 5) * 5), best = thr; if (guideOn) for (const o of f.parts) if (o !== p) { const q = Asm.bbx([o]); for (const t of [q.a[i], q.b[i]]) { const e = Math.abs(b.b[i] + d - t); if (e < best && a.dim + t - b.b[i] > 4) { best = e; v = r1(a.dim + t - b.b[i]) } } } let hit; if (solidOn && v > a.dim) { const g = growA(f, p, a.k, v - a.dim, i, 1); v = r1(a.dim + g.d); hit = g.n } return { d: v - a.dim, v, k: a.k, s: v / a.dim, n: a.n, hit } },
   stretched(id, i, d) { edit(() => { const p = F0().parts.find(p => p.id === id), a = asmAx(p, i), b = Asm.bbx([p]); Asm.resize(p, a.k, r1(a.dim + d)); const c = Asm.bbx([p]); p.c = p.c.map((v, j) => Math.round((v + b.a[j] - c.a[j]) * 100) / 100) }) },
   get f() { return F0() }, sel: () => selA, guide: () => guideOn, busy: () => !!mateA, hud: t => setHud(t || mateMsg()),
   tap(h) {
     const f = F0(); if (mateA) {
       if (!h) return; if (!mateA.A) { mateA.A = h; selA = Asm.withG(f, [h.id]); V3.marks(); setHud(mateMsg()); return panelM(f, Bcache(f)) }
-      const a = mateA.A; if (Asm.withG(f, [a.id]).includes(h.id)) return toast('Touchez une autre pièce.'); mateA = null; setHud(''); if (V3.ex) V3.ex = 0; edit(() => Asm.mate(f, a, h)); return toast('Pièces assemblées. Glissez une flèche pour ajuster.')
+      const a = mateA.A; if (Asm.withG(f, [a.id]).includes(h.id)) return toast('Touchez une autre pièce.'); mateA = null; setHud(''); if (V3.ex) V3.ex = 0; let m; edit(() => { const g = Asm.withG(f, [a.id]), o = Ct.inside(f, g); Asm.mate(f, a, h); m = settle(f, g, o) }); return toast(m ? 'Pièces assemblées. ' + m : 'Pièces assemblées. Glissez une flèche pour ajuster.')
     }
     if (!h) { if (!multiA) selA = [] } else { const g = Asm.withG(f, [h.id]), all = g.every(i => selA.includes(i)); if (multiA) selA = all ? selA.filter(i => !g.includes(i)) : [...new Set([...selA, ...g])]; else selA = all && g.length > 1 && selA.length === g.length ? [h.id] : g }
     V3.marks(); panelM(f, Bcache(f)); barA(f);
   },
   moved(ids, d, ex, off) { edit(() => ids.forEach((id, i) => { const p = F0().parts.find(p => p.id === id); if (ex > 0) p.ex = off[i].map((v, k) => (v + d[k]) / ex); else p.c = p.c.map((v, k) => Math.round((v + d[k]) * 100) / 100) })) }
 };
+// étirer sans traverser : part de l'allongement possible, le côté opposé à s restant en place
+function growA(f, p, k, d, i, s) {
+  const b = Asm.bbx([p]), mk = t => { const q = clone(p); if (d * t) Asm.resize(q, k, Asm.dims(p)[k] + d * t); const c = Asm.bbx([q]); q.c = q.c.map((v, j) => v + (j === i && s < 0 ? b.b[j] - c.b[j] : b.a[j] - c.a[j])); return Ct.solid(q) }, r = Ct.most(Ct.others(f, Asm.withG(f, [p.id])), mk); return { d: r.k === 1 ? d : Math.floor(d * r.k * 10 + .02) / 10, n: r.n };
+}
+// après un changement d'un coup (tourner, dupliquer, assembler) : décale juste assez pour ne rien traverser
+function settle(f, ids, old = [], pref) { if (!solidOn) return ''; const r = Ct.free(f, ids, old, pref) || pref && Ct.free(f, ids, old); if (!r) return ''; f.parts.forEach(p => { if (ids.includes(p.id)) p.c = p.c.map((v, i) => Math.round((v + r.d[i]) * 100) / 100) }); return `Décalée de ${fr(r.x, 1)} mm pour ne pas traverser une autre pièce.` }
+// déplacement tapé : la place demandée si elle est libre, sinon jusqu'au contact
+function slideA(f, ids, d) {
+  const mv = f.parts.filter(p => ids.includes(p.id)); let n = ''; if (solidOn) { const o = Ct.inside(f, ids), H = Ct.start(f, ids); if (H.ob.some(q => !o.includes(q.id) && Ct.common(H.mv, q.H, d))) { const r = Ct.go(H, [0, 0, 0], d, false); d = r.d; n = r.hit[0] } } mv.forEach(p => p.c = p.c.map((v, i) => Math.round((v + d[i]) * 100) / 100)); return n ? `Arrêtée contre « ${n} ».` : '';
+}
+// chevauchements d'un assemblage, avec les moyens de les corriger
+const pairC = new WeakMap(), pairsA = (f, B) => { if (!pairC.has(B)) pairC.set(B, Ct.pairs(f)); return pairC.get(B) }, volA = p => Math.abs(area(p.p)) * p.t;
+function notchOf(p, q) {                                                         // pièce à creuser et découpe : la plus petite qui ne coupe pas la pièce en deux
+  let o = null; for (const [A, C] of [[p, q], [q, p]]) { const a = clone(A), c = Ct.notch(a, C); if (!c) continue; a.cuts = [...(a.cuts || []), c]; const S = Asm.shape(a); if (Asm.regions(S.T).length !== 1 || S.S.some(s => Asm.regions(s.L).length !== 1)) continue; const v = c.w * c.h * (c.d || a.t); if (!o || v < o.v) o = { A, c, v, a } } return o;
+}
+function warnA(f, B) {
+  const L = pairsA(f, B); if (!L.length) return ''; return `<div class="warn">${L.slice(0, 3).map(([p, q], i) => { const n = notchOf(p, q); return `<p>${esc(p.n)} et ${esc(q.n)} se chevauchent.</p><div class="row"><button class="b" data-ax="sepa" data-i="${i}">Séparer</button>${n ? `<button class="b" data-ax="notch" data-i="${i}">Creuser l’emboîtement dans ${esc(n.A.n)}</button>` : ''}</div>` }).join('')}${L.length > 3 ? `<p>Et ${L.length - 3} autres chevauchements.</p>` : ''}</div>`;
+}
 const mateMsg = () => !mateA ? '' : mateA.A ? 'Touchez maintenant la face qui la reçoit' : 'Touchez la face de la pièce à déplacer';
 const partsA = () => { const f = F0(); return isA(f) ? f.parts.filter(p => selA.includes(p.id)) : [] };
 function barA(f) {                                                               // outils posés sur la vue 3D
   const e = $('#abar'); if (mv !== '3d' || !f) { cutOn = ''; e.hidden = true; return setHud('') } if (!isA(f)) cutOn = ''; e.hidden = false; const t = (k, on, i, n) => `<button class="b${on ? ' on' : ''}" data-ax="${k}" aria-pressed="${!!on}">${i ? ic(i) : ''}${n}</button>`;
   e.classList.toggle('wr', !!cutOn); if (cutOn) return void (e.innerHTML = `<button class="b pri" data-ax="cut">Terminer</button>` + Object.entries(CUTS).map(([k, [n]]) => `<button class="b${cutOn === k ? ' on' : ''}" data-cs="${k}" aria-pressed="${cutOn === k}">${ic('ct_' + k)}${n}</button>`).join('') + (cutOn === 'scie' ? '' : `<label class="ck rgx">Profondeur<input class="in" id="cutd" inputmode="decimal" value="${cutO.d || ''}" placeholder="traversante" size="9"></label>`) + (cutOn === 'angle' ? `<button class="b" data-ax="cutf">${['Coupé droit', 'Arrondi', 'Creusé'][cutO.f]}</button>` : '') + t('guide', guideOn, 'aimant', 'Guidage'));
-  e.innerHTML = t('cut', 0, 'decoupe', 'Découper') + (isA(f) ? t('guide', guideOn, 'aimant', 'Guidage') + t('mate', mateA, 'assemble', 'Assembler') + t('multi', multiA, 'copie', 'Plusieurs') + t('stretch', stretchOn, 'etirer', 'Étirer') : '') + t('lab', V3.labels, 'num', 'Repères') + `<label class="ck rgx">Éloigner<input type="range" id="ex3" min="0" max="100" value="${Math.round(V3.ex * 100)}"></label>` + (isA(f) ? '' : `<label class="ck rgx">Ouvrir<input type="range" id="op3" min="0" max="100" value="${V3.open * 100}"></label>`);
+  e.innerHTML = t('cut', 0, 'decoupe', 'Découper') + (isA(f) ? t('guide', guideOn, 'aimant', 'Guidage') + t('solid', solidOn, 'contact', 'Contact') + t('mate', mateA, 'assemble', 'Assembler') + t('multi', multiA, 'copie', 'Plusieurs') + t('stretch', stretchOn, 'etirer', 'Étirer') : '') + t('lab', V3.labels, 'num', 'Repères') + `<label class="ck rgx">Éloigner<input type="range" id="ex3" min="0" max="100" value="${Math.round(V3.ex * 100)}"></label>` + (isA(f) ? '' : `<label class="ck rgx">Ouvrir<input type="range" id="op3" min="0" max="100" value="${V3.open * 100}"></label>`);
 }
 function panelA(f, B) {
-  const s = partsA(), one = s.length === 1 && s[0]; let h = `<h2>${esc(f.name)}</h2><p class="hint">${f.parts.length} pièce${f.parts.length > 1 ? 's' : ''}, ${fr(f.W)} × ${fr(f.H)} × ${fr(f.D)} mm hors tout</p>`; if (B.warn.length) h += `<div class="warn">${B.warn.map(w => `<p>${esc(w)}</p>`).join('')}</div>`;
+  const s = partsA(), one = s.length === 1 && s[0]; let h = `<h2>${esc(f.name)}</h2><p class="hint">${f.parts.length} pièce${f.parts.length > 1 ? 's' : ''}, ${fr(f.W)} × ${fr(f.H)} × ${fr(f.D)} mm hors tout</p>`; h += warnA(f, B);
   if (s.length) {
     const b = Asm.bbx(s), g = s[0].g && s.every(p => p.g === s[0].g); h += `<div class="selbox"><h2 style="font-size:18px">${one ? 'Pièce sélectionnée' : s.length + ' pièces sélectionnées'}</h2>`;
     if (one && cutOn) h += cutPanel(one); if (one) { const d = Asm.dims(one); h += F('a.n', 'Nom', one.n, { t: 1 }) + `<div class="g3">${one.cyl ? F('a.d0', 'Diamètre', d[0]) + F('a.d2', 'Longueur', d[2]) : F('a.d0', 'Largeur', d[0]) + F('a.d1', 'Hauteur', d[1]) + F('a.d2', 'Épaisseur', d[2])}</div>` }
@@ -99,15 +117,15 @@ function panelA(f, B) {
 }
 function fieldA(id, val) {
   if (id.startsWith('a.c.')) return fieldC(id.slice(4), val);
-  const f = F0(), s = partsA(), k = id[2], i = +id[3]; if (!s.length) return; edit(() => {
-    if (k === 'n') s[0].n = val.trim() || s[0].n; if (k === 'd') { const b = Asm.bbx(s); Asm.resize(s[0], i, clamp(num(val, Asm.dims(s[0])[i]), 1, 9000)); if (s[0].cyl && i === 0) delete s[0].dm; const c = Asm.bbx(s); s[0].c = s[0].c.map((v, j) => v + b.a[j] - c.a[j]) }
-    if (k === 'p') { const b = Asm.bbx(s), d = num(val, b.a[i]) - b.a[i]; s.forEach(p => p.c[i] = Math.round((p.c[i] + d) * 100) / 100) } if (k === 'r') s[0].r[i] = num(val, s[0].r[i]) % 360;
-  });
+  const f = F0(), s = partsA(), k = id[2], i = +id[3]; if (!s.length) return; let msg = ''; const old = 'dr'.includes(k) && solidOn ? Ct.inside(f, selA) : []; edit(() => {
+    if (k === 'n') s[0].n = val.trim() || s[0].n; if (k === 'd') { const b = Asm.bbx(s), v0 = Asm.dims(s[0])[i], v = clamp(num(val, v0), 1, 9000); if (solidOn && v > v0) { const m = Asm.mat(s[0].r).map(r => Math.abs(r[i])), ax = m.indexOf(Math.max(...m)), g = growA(f, s[0], i, v - v0, ax, 1), w = g.n && growA(f, s[0], i, v - v0, ax, -1); if (g.n) { const up = w && w.d > g.d, d = up ? w.d : g.d; if (d < v - v0 - .05) msg = `Arrêtée à ${fr(r1(v0 + d), 1)} mm, contre « ${up ? w.n : g.n} ».`; Asm.resize(s[0], i, r1(v0 + d)); const c = Asm.bbx(s); s[0].c = s[0].c.map((q, j) => Math.round((q + (j === ax && up ? b.b[j] - c.b[j] : b.a[j] - c.a[j])) * 100) / 100); return } } Asm.resize(s[0], i, v); if (s[0].cyl && i === 0) delete s[0].dm; const c = Asm.bbx(s); s[0].c = s[0].c.map((v, j) => v + b.a[j] - c.a[j]) }
+    if (k === 'p') { const b = Asm.bbx(s), d = [0, 0, 0]; d[i] = num(val, b.a[i]) - b.a[i]; msg = slideA(f, selA, d) } if (k === 'r') { s[0].r[i] = num(val, s[0].r[i]) % 360; msg = settle(f, selA, old) }
+  }); if (msg) toast(msg, 4000);
 }
 function addPart(p, f = F0()) { last3 = ''; edit(() => { Asm.spot(f, p); f.parts.push(p); selA = [p.id] }); }
 function newAsm(f) { edit(() => { P.furn.push(f); cur = f.id; selA = []; selC = [] }); openD.padd = true; mv = '3d'; V3.ex = 0; setMode('meubles') }
 function clickA(t) {
-  const d = t.dataset, f = F0(), s = partsA(); if (d.ak) { addPart(Asm.KINDS[d.ak][1](), f); return true } if (d.rx) { edit(() => Asm.rot(f, selA, +d.rx, 90)); return true } if (d.am) { edit(() => s.forEach(p => p.m = d.am)); return true }
+  const d = t.dataset, f = F0(), s = partsA(); if (d.ak) { addPart(Asm.KINDS[d.ak][1](), f); return true } if (d.rx) { let m; const o = Ct.inside(f, selA); edit(() => { Asm.rot(f, selA, +d.rx, 90); m = settle(f, selA, o) }); if (m) toast(m, 4000); return true } if (d.am) { edit(() => s.forEach(p => p.m = d.am)); return true }
   if (d.cs) { cutId = null; setCut(d.cs); return true } if (d.ct) { cutId = { pid: s[0].id, id: d.ct }; openD.cuts = true; if (!cutOn) setCut('rect'); else { V3.marks(); panelM(f, Bcache(f)) } setHud(''); return true }
   if (d.ap) { selA = multiA ? (selA.includes(d.ap) ? selA.filter(i => i !== d.ap) : [...selA, d.ap]) : [d.ap]; V3.marks(); panelM(f, Bcache(f)); return true }
   const c = theCut(), cp = cutPart(); switch (d.ax) {
@@ -115,9 +133,11 @@ function clickA(t) {
     case 'cdel': edit(() => { cp.cuts = cp.cuts.filter(q => q !== c); if (!cp.cuts.length) delete cp.cuts; cutId = null }); break; case 'cmx': case 'cmy': edit(() => { const n = Asm.near(cp, c); if (d.ax === 'cmx') c.x = r1(c.x + (n.r - n.l) / 2); else c.y = r1(c.y + (n.t - n.u) / 2) }); break;
     case 'cdup': { const n = Asm.near(cp, c), w = n.q.x1 - n.q.x0 + 20; addCut(cp, { ...clone(c), id: uid(), x: r1(c.x + (n.r > w ? w : -w)) }); break } case 'csym': { const n = Asm.near(cp, c), m = clone(c), X = Math.abs(n.l - n.r) >= Math.abs(n.u - n.t); m.id = uid(); if (X) { m.x = r1(n.b.x0 + n.b.x1 - c.x); if (m.p) m.p = m.p.map(q => [-q[0], q[1]]) } else { m.y = r1(n.b.y0 + n.b.y1 - c.y); if (m.p) m.p = m.p.map(q => [q[0], -q[1]]) } addCut(cp, m); break }
     case 'guide': guideOn = !guideOn; toast(guideOn ? 'Guidage actif : les pièces s’accrochent aux faces, aux bords et au sol.' : 'Déplacement libre, au millimètre.'); barA(f); break; case 'stretch': stretchOn = !stretchOn; if (stretchOn) toast('Choisissez une pièce, puis tirez une flèche : elle s’allonge de ce côté.', 5000); barA(f); break; case 'multi': multiA = !multiA; barA(f); break;
+    case 'solid': solidOn = !solidOn; toast(solidOn ? 'Contact actif : une pièce s’arrête contre les autres au lieu de les traverser.' : 'Contact coupé : les pièces peuvent se rentrer dedans, pour un emboîtement voulu.', 5000); barA(f); break;
+    case 'sepa': case 'notch': { const q = pairsA(f, Bcache(f))[+d.i]; if (!q) break; if (d.ax === 'notch') { const n = notchOf(...q); if (!n) break; edit(() => { const A = f.parts.find(p => p.id === n.A.id); for (const k in A) delete A[k]; Object.assign(A, n.a); selA = [A.id] }); toast(`Emboîtement creusé dans « ${n.A.n} », ajusté sans jeu. Réglez-le dans « Découpes ».`, 5000); break } const [a, b] = volA(q[0]) <= volA(q[1]) ? q : [q[1], q[0]], ids = Asm.withG(f, [a.id]); let r; edit(() => { const o = Ct.inside(f, ids).filter(i => i !== b.id && !Asm.withG(f, [b.id]).includes(i)); r = Ct.free(f, ids, o); if (r) { f.parts.forEach(p => { if (ids.includes(p.id)) p.c = p.c.map((v, i) => Math.round((v + r.d[i]) * 100) / 100) }); selA = ids } }); toast(r ? `« ${a.n} » décalée de ${fr(r.x, 1)} mm, au contact.` : 'Pas de place libre autour. Déplacez la pièce à la main.', 4000); break }
     case 'mate': mateA = mateA ? null : {}; if (mateA && f.parts.length < 2) { mateA = null; toast('Il faut au moins deux pièces.') } setHud(mateMsg()); barA(f); break; case 'lab': V3.labels = !V3.labels; barA(f); break;
-    case 'dup': edit(() => { const b = Asm.bbx(s), m = {}, n = s.map(p => ({ ...clone(p), id: uid(), g: p.g ? m[p.g] ||= uid() : '', c: [p.c[0] + b.b[0] - b.a[0] + 40, p.c[1], p.c[2]] })); f.parts.push(...n); selA = n.map(p => p.id) }); break;
-    case 'grp': edit(() => { const g = uid(); s.forEach(p => p.g = g) }); toast('Pièces groupées : elles bougent ensemble.'); break; case 'ungrp': edit(() => s.forEach(p => p.g = '')); break; case 'floor': edit(() => { const y = Asm.bbx(s).a[1]; s.forEach(p => p.c[1] -= y) }); break; case 'exr': edit(() => s.forEach(p => delete p.ex)); break;
+    case 'dup': edit(() => { const b = Asm.bbx(s), m = {}, n = s.map(p => ({ ...clone(p), id: uid(), g: p.g ? m[p.g] ||= uid() : '', c: [p.c[0] + b.b[0] - b.a[0] + 40, p.c[1], p.c[2]] })); f.parts.push(...n); selA = n.map(p => p.id); settle(f, selA, [], [[0, 1]]) }); break;
+    case 'grp': edit(() => { const g = uid(); s.forEach(p => p.g = g) }); toast('Pièces groupées : elles bougent ensemble.'); break; case 'ungrp': edit(() => s.forEach(p => p.g = '')); break; case 'floor': { let m; edit(() => { m = solidOn && Asm.bbx(s).a[1] > 0 ? (r => { s.forEach(p => p.c = p.c.map((v, i) => Math.round((v + r.d[i]) * 100) / 100)); return r.hit[0] })(Ct.go(Ct.start(f, selA), [0, 0, 0], [0, -Asm.bbx(s).a[1], 0], false)) : (s.forEach((y => p => p.c[1] -= y)(Asm.bbx(s).a[1])), '') }); if (m) toast(`Posée sur « ${m} ».`); break } case 'exr': edit(() => s.forEach(p => delete p.ex)); break;
     case 'del': edit(() => { f.parts = f.parts.filter(p => !selA.includes(p.id)); selA = [] }); break;
     case 'fromsk': setMode('croquis'); Sketch.setTool('lasso'); toast('Entourez une forme avec la sélection, puis touchez « Pièce 3D ».', 6000); break;
     case 'libs': { const b = Asm.bbx(s); libSave(Asm.fresh(s.length === 1 ? s[0].n : f.name + ', partie', s.map(p => ({ ...clone(p), c: Asm.sub(p.c, b.a) })))); break }

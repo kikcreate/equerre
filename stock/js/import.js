@@ -1,9 +1,11 @@
 // Lecture des fichiers d'Équerre : projet, sauvegarde de plusieurs projets, ou liste de débit CSV
+// matières posées sur un seul élément, dans le meuble ou dans ses cases
+const matPo = f => { const o = [], go = n => { if (!n) return; for (const u of Object.values(n.po || {})) o.push(u?.m); (n.k || []).forEach(go) }; go({ po: f.po }); go(f.tree); return o };
 function lireProjet(q) {                                                         // projet Équerre -> pièces et quincaillerie par meuble
   if (!q || !Array.isArray(q.furn)) throw new Error('format');
   P = q; try {
     // dj : meuble déjà existant ; Ph.old : seulement dans le calque « Avant ». Ni débités ni achetés (même liste que usedFurn dans Équerre, donc mêmes repères)
-    const L = q.furn.filter(f => !f.dj && !(q.room?.it && Ph.old(q, f))).map((f, i) => { for (const m of [f.mat, f.fm, f.wm, ...(f.parts || []).map(p => p.m), ...(f.extra || []).map(p => p.m)]) if (m && !MATS[m]) MATS[m] = { n: String(m), c: '#c8c2b6', g: 0 }; return { f, B: build(f), q: Math.max(1, f.q || 1), name: f.name || 'Meuble ' + (i + 1) } });
+    const L = q.furn.filter(f => !f.dj && !(q.room?.it && Ph.old(q, f))).map((f, i) => { for (const m of [f.mat, f.fm, f.wm, ...(f.parts || []).map(p => p.m), ...(f.extra || []).map(p => p.m), ...matPo(f)]) if (m && !MATS[m]) MATS[m] = { n: String(m), c: '#c8c2b6', g: 0 }; return { f, B: build(f), q: Math.max(1, f.q || 1), name: f.name || 'Meuble ' + (i + 1) } });
     cutList(L);                                                                  // pose les mêmes repères que dans les plans d'Équerre
     const p = [], h = []; L.forEach(({ f: meuble, B, name }, f) => {
       const M = new Map(); for (const x of B.parts) { if (x.deco) continue; const e = M.get(x.rep); e ? e.q++ : M.set(x.rep, { r: String(x.rep), f, n: x.n, L: x.L, l: x.l, e: x.e, m: x.m, q: 1, ch: x.ch || '', ...(solid(x) || x.m === 'alu' || x.m === 'verre' ? { s: 1 } : {}), ...(x.biais ? { b: 1 } : {}), ...(x.dc ? { dc: x.dc } : {}) }) }

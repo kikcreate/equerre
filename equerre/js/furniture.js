@@ -10,10 +10,16 @@ const APP = { __proto__: null, four: ['Four', 560, 568, 583, 600, 550, [595, 595
 const FRONTS = { '': 'Ouvert', g: 'Porte, charnières à gauche', d: 'Porte, charnières à droite', 2: 'Deux portes', ab: 'Abattant relevable', at: 'Abattant vers le bas', cs: 'Portes coulissantes', fx: 'Panneau fixe' };
 // sens d'ouverture possibles d'un appareil encastré, le premier par défaut
 const APO = { four: ['b', 'g', 'd'], micro: ['g', 'd', 'b'], cave: ['d', 'g'], ll: ['g', 'd'], sl: ['g', 'd'] }, SENS = { g: 'Charnières à gauche', d: 'Charnières à droite', b: 'Vers le bas', h: 'Vers le haut' };
+// réglages d'un élément seul : po = { clé: { m matière, n nom, e épaisseur, y hauteur, h hauteur de tiroir, hd et hy poignée, aj: [gauche, droite, bas, haut, arrière, avant] ajoutés, sup: 1 retiré } }
+// sur le meuble pour sa structure, sur chaque case pour son contenu, ses portes et la séparation qui la suit
+const mirK = { cg: 'cd', cd: 'cg', fg: 'fd', fd: 'fg', pg: 'pd', pd: 'pg', p0: 'p2', p2: 'p0', p1: 'p3', p3: 'p1', c0: 'c1', c1: 'c0' };
+const mirO = po => Object.fromEntries(Object.entries(po).map(([k, v]) => [mirK[k] || k, v.aj ? { ...v, aj: [v.aj[1], v.aj[0], ...v.aj.slice(2)] } : v]));
 // retourne tout le meuble, gauche et droite échangées
 function mirF(f) {
   if (f.kind === 'libre') { const c = Asm.bbx(f.parts).c[0]; for (const p of f.parts) { const m = Asm.mat(p.r); m[0][0] *= -1; m[1][0] *= -1; m[2][0] *= -1; for (let j = 0; j < 3; j++) m[0][j] *= -1; p.p = p.p.map(q => [-q[0], q[1]]).reverse(); for (const c of p.cuts || []) { c.x = -(c.x || 0); if (c.q) c.q = [-c.q[0], c.q[1]]; if (c.p) c.p = c.p.map(q => [-q[0], q[1]]) } p.r = Asm.euler(m); p.c = [2 * c - p.c[0], p.c[1], p.c[2]]; if (p.ex) p.ex = [-p.ex[0], p.ex[1], p.ex[2]] } return }
-  const go = n => { if (n.f === 'g' || n.f === 'd') n.f = n.f === 'g' ? 'd' : 'g'; if (n.c === 'app' && APO[n.a || 'four']) { const o = APO[n.a || 'four'].includes(n.o) ? n.o : APO[n.a || 'four'][0]; n.o = { g: 'd', d: 'g' }[o] || o } if (n.k) { n.k.forEach(go); if (n.s === 'c') n.k.reverse() } }; if (f.tree) go(f.tree); [f.sl, f.sr] = [f.sr, f.sl]; [f.fl, f.fr] = [f.fr, f.fl]; for (const x of f.extra || []) x.x = r1(f.W - x.x - x.w);
+  const go = n => { if (n.f === 'g' || n.f === 'd') n.f = n.f === 'g' ? 'd' : 'g'; if (n.c === 'app' && APO[n.a || 'four']) { const o = APO[n.a || 'four'].includes(n.o) ? n.o : APO[n.a || 'four'][0]; n.o = { g: 'd', d: 'g' }[o] || o } if (n.k) { n.k.forEach(go); if (n.s === 'c') { const S = n.k.map(q => q.po?.sep), m = n.k.length; n.k.reverse(); n.k.forEach((q, i) => { const v = S[m - 2 - i]; if (v) (q.po ||= {}).sep = v; else if (q.po) delete q.po.sep }) } } if (n.po) n.po = mirO(n.po) };
+  if (f.po) { const B = build({ ...f, po: undefined, extra: [] }).parts, N = {}; for (const [a, L] of [['ds', f.sl && f.sr ? [0, 2, 1] : [0, 1]], ...['do', 'pi', 'fo'].map(a => [a, B.filter(p => p.k?.startsWith('|' + a)).map((_, i, A) => A.length - 1 - i)])]) L.forEach((j, i) => { if (f.po[a + j]) N[a + i] = f.po[a + j] }); for (const k in f.po) if (/^(ds|do|pi|fo)\d/.test(k)) delete f.po[k]; f.po = mirO({ ...f.po, ...N }) }
+  if (f.tree) go(f.tree); [f.sl, f.sr] = [f.sr, f.sl]; [f.fl, f.fr] = [f.fr, f.fl]; for (const x of f.extra || []) x.x = r1(f.W - x.x - x.w);
 }
 const cell = (c = 'vide', n = 0, f = '', z = null) => ({ c, n, f, z });
 const cols = (k, z = null, f = '') => ({ s: 'c', k, z, f }), rows = (k, z = null, f = '') => ({ s: 'r', k, z, f });
@@ -60,10 +66,15 @@ function sizes(node, total, t) {                                                
   return fx.map(v => v ? v * sc : rest);
 }
 
+// étire un élément : un contour droit suit ses quatre côtés, un contour en pente garde sa forme et ne change que par le bas et en profondeur
+const adj = (p, z0, z1, a) => { const b = bb(p), sq = p.length === 4 && p.every(q => (Math.abs(q[0] - b.x0) < .01 || Math.abs(q[0] - b.x1) < .01) && (Math.abs(q[1] - b.y0) < .01 || Math.abs(q[1] - b.y1) < .01)), W = b.x1 - b.x0, H = b.y1 - b.y0, l = sq ? Math.max(a[0], 5 - W) : 0, r = sq ? Math.max(a[1], 5 - W - l) : 0, d = Math.max(a[2], 5 - H), h = sq ? Math.max(a[3], 5 - H - d) : 0, k = Math.max(a[4], 3 - (z1 - z0)); return [p.map(q => [q[0] + (Math.abs(q[0] - b.x0) < .01 ? -l : Math.abs(q[0] - b.x1) < .01 ? r : 0), q[1] + (Math.abs(q[1] - b.y0) < .01 ? -d : Math.abs(q[1] - b.y1) < .01 ? h : 0)]), z0 - k, z1 + Math.max(a[5], 3 - (z1 - z0) - k)] };
+function reDim(o, p, z0, z1, q) { const b = bb(p), c = bb(q[0]), A = [b.x1 - b.x0, b.y1 - b.y0, z1 - z0], B = [c.x1 - c.x0, c.y1 - c.y0, q[2] - q[1]], n = {}, seen = []; for (const k of ['L', 'l', 'e']) if (o[k] !== undefined) { const i = [0, 1, 2].filter(i => !seen.includes(i)).sort((i, j) => Math.abs(A[i] - o[k]) - Math.abs(A[j] - o[k]))[0]; seen.push(i); n[k] = r1(B[i]) } return n }
 function build(f) {
   if (f.kind === 'libre') return Asm.buildA(f);
   const parts = [], cells = [], splits = [], hw = { ch: 0, coul: {}, taq: 0, poi: 0, tringle: [], pieds: 0, verin: 0, rail: 0 }, warn = [];
-  const P = (n, or, poly, z0, z1, o = {}) => {
+  const ov = (h, k) => h?.po?.[k] || {}, T_ = (h, k, d = f.th) => clamp(+ov(h, k).e || d, 3, 120), key = (path, k) => path.join('.') + '|' + k;
+  const P = (n, or, poly, z0, z1, o = {}, u) => {
+    if (u) { if (u.sup) return null; if (u.m) o = { ...o, m: u.m }; if (u.n) n = u.n; if (u.aj) { const q = adj(poly, z0, z1, u.aj); if (o.L !== undefined) o = { ...o, ...reDim(o, poly, z0, z1, q) }; [poly, z0, z1] = q } }
     poly = poly.filter((q, i) => { const b = poly[(i + 1) % poly.length]; return Math.hypot(q[0] - b[0], q[1] - b[1]) > .05 }); if (poly.length < 3) return null;
     const b = bb(poly), w = b.x1 - b.x0, h = b.y1 - b.y0, d = z1 - z0; if (w < .5 || h < .5 || d < .5) return null;
     const [L, l, e] = or === 'v' ? [h, d, w] : or === 'h' ? [w, d, h] : or === 'hs' ? [o.len, d, f.th] : [h, w, d];
@@ -73,65 +84,67 @@ function build(f) {
   const fin = () => ({ f, parts, cells, splits, hw, warn });
   if (f.kind === 'table') {
     const t = f.th, g = f.leg, i = f.inset || 0;
-    P('Plateau', 'h', R(0, f.W, f.H - t, f.H), 0, f.D, { ch: '4 côtés', cat: 'plateau' });
-    for (const x of [i, f.W - i - g]) for (const z of [i, f.D - i - g]) P('Pied', 'v', R(x, x + g, 0, f.H - t), z, z + g, { cat: 'pied' });
-    if (f.ah) { const a = 22; for (const z of [i + 8, f.D - i - 8 - a]) P('Traverse longue', 'f', R(i + g, f.W - i - g, f.H - t - f.ah, f.H - t), z, z + a, { L: f.W - 2 * (i + g), l: f.ah, cat: 'corps' }); for (const x of [i + 8, f.W - i - 8 - a]) P('Traverse courte', 'h', R(x, x + a, f.H - t - f.ah, f.H - t), i + g, f.D - i - g, { L: f.D - 2 * (i + g), l: f.ah, e: a }) }
+    P('Plateau', 'h', R(0, f.W, f.H - t, f.H), 0, f.D, { ch: '4 côtés', cat: 'plateau', k: '|pl' }, ov(f, 'pl')); let np = 0, nt = 0;
+    for (const x of [i, f.W - i - g]) for (const z of [i, f.D - i - g]) P('Pied', 'v', R(x, x + g, 0, f.H - t), z, z + g, { cat: 'pied', k: '|p' + np }, ov(f, 'p' + np++));
+    if (f.ah) { const a = 22; for (const z of [i + 8, f.D - i - 8 - a]) P('Traverse longue', 'f', R(i + g, f.W - i - g, f.H - t - f.ah, f.H - t), z, z + a, { L: f.W - 2 * (i + g), l: f.ah, cat: 'corps', k: '|l' + nt }, ov(f, 'l' + nt++)); nt = 0; for (const x of [i + 8, f.W - i - 8 - a]) P('Traverse courte', 'h', R(x, x + a, f.H - t - f.ah, f.H - t), i + g, f.D - i - g, { L: f.D - 2 * (i + g), l: f.ah, e: a, k: '|c' + nt }, ov(f, 'c' + nt++)) }
     extras(); return fin();
   }
-  const t = f.th, slope = !!(f.sl || f.sr), over = slope || f.top === 'sur', wt = slope ? 0 : +f.wt || 0, Lo = offL(slopes(f), wt), Li = offL(Lo, t);
+  const t = f.th, tl = T_(f, 'cg'), tr = T_(f, 'cd'), tt = T_(f, ['ds0', 'ds1', 'ds2'].find(k => ov(f, k).e) || 'ds0'), tb = T_(f, ['do0', 'do1', 'do2', 'do3', 'do4', 'do5'].find(k => ov(f, k).e) || 'do0'), sT = n => n.k.slice(0, -1).map(k => T_(k, 'sep')), sM = n => n.k.length > 1 ? sT(n).reduce((a, v) => a + v, 0) / (n.k.length - 1) : t;
+  const slope = !!(f.sl || f.sr), over = slope || f.top === 'sur', wt = slope ? 0 : +f.wt || 0, Lo = offL(slopes(f), wt), Li = offL(Lo, tt);
   const X0 = +f.fl || 0, X1 = f.W - (+f.fr || 0), yb = f.base === 'sol' ? 0 : +f.bh, y0 = f.base === 'pieds' ? yb : 0;
   const hasOv = n => (n.f && n.f !== 'cs') || (!n.s && n.c === 'app' && !!APP[n.a || 'four']?.[6]) || (!n.s && n.c === 'tiroirs') || (n.k || []).some(hasOv);
   const ap = f.fit === 'applique' && hasOv(f.tree), cd = f.D - (ap ? f.ft + 2 : 0);
   // côtés
-  const side = x => P('Côté', 'v', clipL(R(x, x + t, y0, 1e5), over ? Li : Lo), 0, cd, { ch: '1 L' });
-  side(X0); side(X1 - t);
+  const side = (x, k) => P('Côté', 'v', clipL(R(x, x + T_(f, k), y0, 1e5), over ? Li : Lo), 0, cd, { ch: '1 L', k: '|' + k }, ov(f, k));
+  side(X0, 'cg'); side(X1 - tr, 'cd');
   // dessus : une pièce par pan
   const seq = [f.sl && 1, 0, f.sr && (f.sl ? 2 : 1)].filter(v => v !== null && v !== undefined && v !== false).map(Number), xi = (L, i, j) => (L[j].b - L[i].b) / (L[i].a - L[j].a);
   if (seq.length === 3 && xi(Lo, 1, 2) <= Lo[1].a ? false : seq.length === 3 && xi(Lo, 1, 0) >= xi(Lo, 0, 2)) seq.splice(1, 1);
-  const xa = over ? X0 : X0 + t, xb = over ? X1 : X1 - t;
+  const xa = over ? X0 : X0 + tl, xb = over ? X1 : X1 - tr;
   seq.forEach((k, i) => {
     const o0 = i ? xi(Lo, seq[i - 1], k) : xa, o1 = i < seq.length - 1 ? xi(Lo, k, seq[i + 1]) : xb, n0 = i ? xi(Li, seq[i - 1], k) : xa, n1 = i < seq.length - 1 ? xi(Li, k, seq[i + 1]) : xb;
     if (o1 - o0 < 1) return; const y = (L, x) => L[k].a * x + L[k].b, inc = Lo[k].a !== 0;
-    P(inc ? 'Dessus incliné' : 'Dessus', inc ? 'hs' : 'h', [[n0, y(Li, n0)], [n1, y(Li, n1)], [o1, y(Lo, o1)], [o0, y(Lo, o0)]], 0, cd, { ch: '1 L', len: Math.max(Math.hypot(o1 - o0, y(Lo, o1) - y(Lo, o0)), Math.hypot(n1 - n0, y(Li, n1) - y(Li, n0))) });
+    P(inc ? 'Dessus incliné' : 'Dessus', inc ? 'hs' : 'h', [[n0, y(Li, n0)], [n1, y(Li, n1)], [o1, y(Lo, o1)], [o0, y(Lo, o0)]], 0, cd, { ch: '1 L', len: Math.max(Math.hypot(o1 - o0, y(Lo, o1) - y(Lo, o0)), Math.hypot(n1 - n0, y(Li, n1) - y(Li, n0))), k: '|ds' + k }, ov(f, 'ds' + k));
   });
-  if (wt) P('Plan de travail', 'h', R(0, f.W, f.H - wt, f.H), 0, f.D + (+f.ov || 0), { ch: '1 L', cat: 'plateau', m: f.wm || f.mat });
+  if (wt) P('Plan de travail', 'h', R(0, f.W, f.H - wt, f.H), 0, f.D + (+f.ov || 0), { ch: '1 L', cat: 'plateau', m: f.wm || f.mat, k: '|pt' }, ov(f, 'pt'));
   // dessous, socle, pieds
   const bz = f.back === 'applique' ? +f.bt : 0, bi = f.back === 'rainure' ? 10 + +f.bt : bz;
-  const rc = f.tree.s === 'c' ? f.tree.k : [], ws = rc.length ? sizes(f.tree, X1 - X0 - 2 * t, t) : [], lib = n => n?.c === 'libre' && !n.s; let run = null, px = X0 + t;
-  const under = (a, b) => { P('Dessous', 'h', clipL(R(a, b, yb, yb + t), Li), 0, cd, { ch: '1 L' }); if (f.base === 'plinthe') P('Plinthe', 'f', R(a, b, 0, yb), cd - 40 - t, cd - 40, { L: r1(b - a), l: yb }) };
-  if (!rc.some(lib)) under(X0 + t, X1 - t); else rc.forEach((n, i) => { if (!lib(n)) run ??= px; const e = px + ws[i]; if (run !== null && (lib(rc[i + 1]) || i === rc.length - 1) && !lib(n)) { under(run, e); run = null } px = e + t });
-  if (f.base === 'pieds') { const n = Math.max(2, Math.ceil((X1 - X0) / 900) + 1); hw.pieds = n * 2; for (let i = 0; i < n; i++) for (const z of [40, cd - 80]) parts.push({ n: 'Pied', deco: 1, metal: 1, poly: R(X0 + 40 + i * (X1 - X0 - 120) / (n - 1), X0 + 80 + i * (X1 - X0 - 120) / (n - 1), 0, yb), z0: z, z1: z + 40, cat: 'pied' }) }
-  if (f.back === 'applique') P('Fond', 'f', clipL(R(X0, X1, y0, 1e5), Lo), 0, bz, { cat: 'fond', m: f.mat });
-  if (f.fl) P('Fileur gauche', 'f', clipL(R(0, X0, y0, 1e5), Lo), cd - t, cd, { ch: '1 L' });
-  if (f.fr) P('Fileur droit', 'f', clipL(R(X1, f.W, y0, 1e5), Lo), cd - t, cd, { ch: '1 L' });
+  const rc = f.tree.s === 'c' ? f.tree.k : [], ws = rc.length ? sizes(f.tree, X1 - X0 - tl - tr, sM(f.tree)) : [], lib = n => n?.c === 'libre' && !n.s; let run = null, px = X0 + tl, nu = 0;
+  const under = (a, b) => { P('Dessous', 'h', clipL(R(a, b, yb, yb + tb), Li), 0, cd, { ch: '1 L', k: '|do' + nu }, ov(f, 'do' + nu)); if (f.base === 'plinthe') P('Plinthe', 'f', R(a, b, 0, yb), cd - 40 - t, cd - 40, { L: r1(b - a), l: yb, k: '|pi' + nu }, ov(f, 'pi' + nu)); nu++ };
+  if (!rc.some(lib)) under(X0 + tl, X1 - tr); else rc.forEach((n, i) => { if (!lib(n)) run ??= px; const e = px + ws[i]; if (run !== null && (lib(rc[i + 1]) || i === rc.length - 1) && !lib(n)) { under(run, e); run = null } px = e + T_(n, 'sep') });
+  if (f.base === 'pieds') { const n = Math.max(2, Math.ceil((X1 - X0) / 900) + 1); hw.pieds = n * 2; for (let i = 0; i < n; i++) for (const z of [40, cd - 80]) parts.push({ n: 'Pied', deco: 1, metal: 1, poly: R(X0 + 40 + i * (X1 - X0 - 120) / (n - 1), X0 + 80 + i * (X1 - X0 - 120) / (n - 1), 0, yb), z0: z, z1: z + 40, cat: 'pied', k: '|ft' }) }
+  if (f.back === 'applique') P('Fond', 'f', clipL(R(X0, X1, y0, 1e5), Lo), 0, bz, { cat: 'fond', m: f.mat, k: '|fo0' }, ov(f, 'fo0'));
+  if (f.fl) P('Fileur gauche', 'f', clipL(R(0, X0, y0, 1e5), Lo), cd - t, cd, { ch: '1 L', k: '|fg' }, ov(f, 'fg'));
+  if (f.fr) P('Fileur droit', 'f', clipL(R(X1, f.W, y0, 1e5), Lo), cd - t, cd, { ch: '1 L', k: '|fd' }, ov(f, 'fd'));
 
   const g2 = f.gap / 2, inset = f.fit === 'encastre';
-  const handle = (x, y, vert, z, mv) => {
-    if (f.hd === 'aucune') return; hw.poi++; const l = f.hd === 'bouton' ? 24 : 140, w = f.hd === 'bouton' ? 24 : 10;
-    parts.push({ n: 'Poignée', deco: 1, metal: 1, poly: vert ? R(x - w / 2, x + w / 2, y - l / 2, y + l / 2) : R(x - l / 2, x + l / 2, y - w / 2, y + w / 2), z0: z + (f.hd === 'bouton' ? 0 : 12), z1: z + 26, cat: 'facade', mv });
+  const handle = (x, y, vert, z, mv, k, u = {}) => {
+    const hd = u.hd || f.hd; if (hd === 'aucune') return; hw.poi++; const l = hd === 'bouton' ? 24 : 140, w = hd === 'bouton' ? 24 : 10;
+    parts.push({ n: 'Poignée', deco: 1, metal: 1, poly: vert ? R(x - w / 2, x + w / 2, y - l / 2, y + l / 2) : R(x - l / 2, x + l / 2, y - w / 2, y + w / 2), z0: z + (hd === 'bouton' ? 0 : 12), z1: z + 26, cat: 'facade', mv, k });
   };
   // façade d'une case : rectangle recouvrant (applique) ou en retrait (encastré)
-  const fRect = (r, e, ins) => ins ? { x0: r.x0 + f.gap, x1: r.x1 - f.gap, y0: r.y0 + f.gap, y1: r.y1 - f.gap, L: offL(Li, f.gap) } : { x0: r.x0 - (e.l ? t - g2 : t / 2 - g2), x1: r.x1 + (e.r ? t - g2 : t / 2 - g2), y0: r.y0 - (e.b ? t - g2 : t / 2 - g2), y1: r.y1 + (e.t ? 1e4 : t / 2 - g2), L: offL(Lo, g2) };
-  const fz = (ins, zf) => ins ? [zf - f.ft, zf] : [cd + 2, cd + 2 + f.ft];
-  const panel = (n, r, z, mv) => { const p = clipL(R(r.x0, r.x1, r.y0, Math.min(r.y1, 1e5)), r.L); const q = p.length > 2 && P(n, 'f', p, z[0], z[1], { m: f.fm, ch: '4 côtés', cat: 'facade', mv }); return q && bb(q.poly) };
-  const door = (r, z, s) => {
-    const mv = { t: 'p', x: s === 'g' ? r.x0 : r.x1, z: z[1], d: s === 'g' ? -1 : 1 }, b = panel('Porte', r, z, mv); if (!b) return; const h = b.y1 - b.y0, w = b.x1 - b.x0;
+  const fRect = (r, e, ins) => ins ? { x0: r.x0 + f.gap, x1: r.x1 - f.gap, y0: r.y0 + f.gap, y1: r.y1 - f.gap, L: offL(Li, f.gap) } : { x0: r.x0 - (e.l ? e.l - g2 : e.L / 2 - g2), x1: r.x1 + (e.r ? e.r - g2 : e.R / 2 - g2), y0: r.y0 - (e.b ? e.b - g2 : e.B / 2 - g2), y1: r.y1 + (e.t ? 1e4 : e.T / 2 - g2), L: offL(Lo, g2) };
+  const fz = (ins, zf, e = f.ft) => ins ? [zf - e, zf] : [cd + 2, cd + 2 + e];
+  const panel = (n, r, z, mv, k, u) => { const p = clipL(R(r.x0, r.x1, r.y0, Math.min(r.y1, 1e5)), r.L); const q = p.length > 2 && P(n, 'f', p, z[0], z[1], { m: f.fm, ch: '4 côtés', cat: 'facade', mv, k }, u); return q && bb(q.poly) };
+  const door = (r, zz, s, nd, kk, path) => {
+    const u = ov(nd, kk), k = key(path, kk), z = zz(u.e);
+    const mv = { t: 'p', x: s === 'g' ? r.x0 : r.x1, z: z[1], d: s === 'g' ? -1 : 1 }, b = panel('Porte', r, z, mv, k, u); if (!b) return; if (u.aj) mv.x = s === 'g' ? b.x0 : b.x1; const h = b.y1 - b.y0, w = b.x1 - b.x0;
     hw.ch += h < 900 ? 2 : h < 1600 ? 3 : h < 2000 ? 4 : 5; if (w > 620) warn.push(`Porte de ${fr(w)} mm de large : au-delà de 600 mm, préférez deux portes.`); if (h > 2400) warn.push(`Porte de ${fr(h)} mm de haut : prévoir un raidisseur.`);
-    const hx = s === 'g' ? b.x1 - 40 : b.x0 + 40, top = ceilY(r.L, hx), hi = yb + h / 2 > 1100 && b.y0 > 1000; handle(hx, hi ? b.y0 + 110 : clamp(1050, b.y0 + 110, Math.max(b.y0 + 111, Math.min(top, b.y1) - 110)), true, z[1], mv);
+    const hx = s === 'g' ? b.x1 - 40 : b.x0 + 40, top = ceilY(r.L, hx), hi = yb + h / 2 > 1100 && b.y0 > 1000; const ym = Math.max(b.y0 + 111, Math.min(top, b.y1) - 110); handle(hx, u.hy ? clamp(b.y0 + u.hy, b.y0 + 75, Math.max(b.y0 + 76, Math.min(top, b.y1) - 75)) : hi ? b.y0 + 110 : clamp(1050, b.y0 + 110, ym), true, z[1], mv, k, u);
   };
-  const drawers = (r, e, n, ins, zf, hidden) => {
-    const q = fRect(r, e, ins), top = Math.min(q.y1, maxCeil(q.L, q.x0, q.x1)), H = (top - q.y0 - (n - 1) * f.gap) / n, z = fz(ins, zf);
-    if (H < 60) warn.push('Tiroirs de moins de 60 mm de haut.');
+  const drawers = (r, e, n, ins, zf, hidden, nd, path) => {
+    const q = fRect(r, e, ins), top = Math.min(q.y1, maxCeil(q.L, q.x0, q.x1)), HS = Array.from({ length: n }, (_, i) => ov(nd, 't' + i).h).some(v => v > 0) ? sizes({ k: Array.from({ length: n }, (_, i) => ({ z: ov(nd, 't' + i).h })) }, top - q.y0, f.gap) : Array(n).fill((top - q.y0 - (n - 1) * f.gap) / n);
+    if (HS.some(H => H < 60)) warn.push('Tiroirs de moins de 60 mm de haut.'); let yt = q.y0;
     for (let i = 0; i < n; i++) {
-      const y = q.y0 + i * (H + f.gap), ln = Math.min(700, Math.floor((zf - (ins ? f.ft : 0) - bi - 10) / 50) * 50), mv = { t: 't', d: Math.max(0, ln * .7) }, b = panel('Façade de tiroir', { x0: q.x0, x1: q.x1, y0: y, y1: y + H, L: q.L }, z, mv); if (!b) continue;
-      if (b.x0 > r.x0 + 3 || clipL(R(b.x0, b.x1, y, y + H), q.L).length !== 4 || b.y1 < y + H - 1) warn.push('Un tiroir touche la pente : son caisson est réduit à la hauteur utile.');
-      const bx0 = r.x0 + 13, bx1 = r.x1 - 13, by = Math.max(y, r.y0) + 15, hh = Math.min(H - 45, 250, Math.min(ceilY(Li, bx0), ceilY(Li, bx1)) - by - 20), d = f.dt, zb = z[0], za = zb - ln;
+      const u = ov(nd, 't' + i), v = ov(nd, 'b' + i), k = key(path, 't' + i), z = fz(ins, zf, u.e), H = HS[i], y = HS.every(v => v === H) ? q.y0 + i * (H + f.gap) : yt; yt += H + f.gap; const lx = Math.min(700, Math.floor((zf - (ins ? u.e || f.ft : 0) - bi - 10) / 50) * 50), ln = v.ln > 0 ? Math.min(v.ln, lx) : lx, mv = { t: 't', d: Math.max(0, ln * .7) }, b = panel('Façade de tiroir', { x0: q.x0, x1: q.x1, y0: y, y1: y + H, L: q.L }, z, mv, k, u); if (!b) continue;
+      if (b.x0 > r.x0 + 3 && !u.aj || clipL(R(b.x0, b.x1, y, y + H), q.L).length !== 4 || b.y1 < y + H - 1 && !u.aj) warn.push('Un tiroir touche la pente : son caisson est réduit à la hauteur utile.');
+      const bx0 = r.x0 + 13, bx1 = r.x1 - 13, by = Math.max(y, r.y0) + 15, hx = Math.min(H - 45, 250, Math.min(ceilY(Li, bx0), ceilY(Li, bx1)) - by - 20, y + H + 5 - by, r.y1 - by), hh = v.h > 0 ? Math.min(v.h, hx) : hx, d = clamp(+v.e || f.dt, 5, 40), zb = z[0], za = zb - ln;
       if (ln < 200 || hh < 40 || bx1 - bx0 < 100) { warn.push('Un tiroir n’a pas la place pour un caisson.'); continue }
-      const o = { cat: 'tiroir', mv, m: 'bouleau', ch: '1 L' };
+      const o = { cat: 'tiroir', mv, m: v.m || 'bouleau', ch: '1 L', k: key(path, 'b' + i) };
       P('Tiroir, côté', 'v', R(bx0, bx0 + d, by, by + hh), za, zb, { ...o, L: ln, l: r1(hh) }); P('Tiroir, côté', 'v', R(bx1 - d, bx1, by, by + hh), za, zb, { ...o, L: ln, l: r1(hh) });
       for (const s of [za, zb - d]) P('Tiroir, avant et arrière', 'f', R(bx0 + d, bx1 - d, by + 12, by + hh), s, s + d, { ...o, L: r1(bx1 - bx0 - 2 * d), l: r1(hh - 12) });
       P('Tiroir, fond', 'h', R(bx0 + d - 6, bx1 - d + 6, by + 4, by + 12), za, zb, { ...o, ch: '' });
-      hw.coul[ln] = (hw.coul[ln] || 0) + 1; const cw = (b.x1 - b.x0); if (!hidden) handle((b.x0 + b.x1) / 2, Math.min(b.y1, ceilY(q.L, (b.x0 + b.x1) / 2)) - Math.min(45, H / 2), false, z[1], mv); if (cw > 1000) warn.push(`Tiroir de ${fr(cw)} mm de large : prévoir des coulisses renforcées.`);
+      hw.coul[ln] = (hw.coul[ln] || 0) + 1; const cw = (b.x1 - b.x0); if (!hidden) handle((b.x0 + b.x1) / 2, Math.min(b.y1, ceilY(q.L, (b.x0 + b.x1) / 2)) - Math.min(45, H / 2), false, z[1], mv, k, u); if (cw > 1000) warn.push(`Tiroir de ${fr(cw)} mm de large : prévoir des coulisses renforcées.`);
     }
   };
   (function lay(n, r, e, zf, cov, path) {
@@ -139,50 +152,52 @@ function build(f) {
     const poly = clipL(R(r.x0, r.x1, r.y0, r.y1), Li); cells.push({ node: n, path, ...r, poly, leaf: !n.s, cov });
     const w = r.x1 - r.x0; let c2 = cov;
     if (n.f && !cov) {
-      const cs = n.f === 'cs', ins = inset || cs, q = fRect(r, e, ins), z = fz(ins, zf), m = (q.x0 + q.x1) / 2; c2 = true;
-      if (n.f === 'g' || n.f === 'd') door(q, z, n.f);
-      else if (n.f === '2') { door({ ...q, x1: m - g2 }, z, 'g'); door({ ...q, x0: m + g2 }, z, 'd') }
-      else if (n.f === 'fx') panel('Panneau fixe', q, z);
-      else if (n.f === 'ab') { const mv = { t: 'a', z: z[1] }, b = panel('Abattant', q, z, mv); if (b) { mv.y = b.y1; hw.ch += 2; hw.verin += 2; handle((b.x0 + b.x1) / 2, b.y0 + 40, false, z[1], mv) } }
-      else if (n.f === 'at') { const mv = { t: 'b', z: z[1] }, b = panel('Abattant', q, z, mv); if (b) { mv.y = b.y0; hw.ch += 2; hw.verin += 2; handle((b.x0 + b.x1) / 2, b.y1 - 40, false, z[1], mv) } }
-      else if (cs) { const k = Math.max(2, Math.ceil(w / 1100)), pw = (q.x1 - q.x0 + (k - 1) * 30) / k; for (let i = 0; i < k; i++) { const zz = i % 2 ? [zf - 2 * f.ft - 12, zf - f.ft - 12] : [zf - f.ft, zf], x = q.x0 + i * (pw - 30); panel('Porte coulissante', { ...q, x0: x, x1: x + pw }, zz, { t: 's', d: (i ? -1 : 1) * (pw - 30) }) } hw.rail += w }
-      if (ins) zf -= cs ? 2 * f.ft + 20 : f.ft + 2;
+      const cs = n.f === 'cs', ins = inset || cs, q = fRect(r, e, ins), zz = x => fz(ins, zf, x), m = (q.x0 + q.x1) / 2, uA = ov(n, 'p'), kA = key(path, 'p'), fe = Math.max(...['p', 'pg', 'pd'].map(k => +ov(n, k).e || 0)) || f.ft; c2 = true;
+      if (n.f === 'g' || n.f === 'd') door(q, zz, n.f, n, 'p', path);
+      else if (n.f === '2') { door({ ...q, x1: m - g2 }, zz, 'g', n, 'pg', path); door({ ...q, x0: m + g2 }, zz, 'd', n, 'pd', path) }
+      else if (n.f === 'fx') panel('Panneau fixe', q, zz(uA.e), undefined, kA, uA);
+      else if (n.f === 'ab') { const z = zz(uA.e), mv = { t: 'a', z: z[1] }, b = panel('Abattant', q, z, mv, kA, uA); if (b) { mv.y = b.y1; hw.ch += 2; hw.verin += 2; handle((b.x0 + b.x1) / 2, b.y0 + 40, false, z[1], mv, kA, uA) } }
+      else if (n.f === 'at') { const z = zz(uA.e), mv = { t: 'b', z: z[1] }, b = panel('Abattant', q, z, mv, kA, uA); if (b) { mv.y = b.y0; hw.ch += 2; hw.verin += 2; handle((b.x0 + b.x1) / 2, b.y1 - 40, false, z[1], mv, kA, uA) } }
+      else if (cs) { const k = Math.max(2, Math.ceil(w / 1100)), pw = (q.x1 - q.x0 + (k - 1) * 30) / k; for (let i = 0; i < k; i++) { const zc = i % 2 ? [zf - 2 * f.ft - 12, zf - f.ft - 12] : [zf - f.ft, zf], kc = 'pc' + i, x = q.x0 + i * (pw - 30); panel('Porte coulissante', { ...q, x0: x, x1: x + pw }, zc, { t: 's', d: (i ? -1 : 1) * (pw - 30) }, key(path, kc), ov(n, kc)) } hw.rail += w }
+      if (ins) zf -= cs ? 2 * f.ft + 20 : fe + 2;
     }
     if (n.s) {
-      const v = n.s === 'c', tot = v ? w : r.y1 - r.y0, sz = sizes(n, tot, t), m = sz.length; let p = v ? r.x0 : r.y1;
+      const v = n.s === 'c', tot = v ? w : r.y1 - r.y0, TS = sT(n), sz = sizes(n, tot, sM(n)), m = sz.length; let p = v ? r.x0 : r.y1;
       n.k.forEach((k, i) => {
-        const q = v ? { ...r, x0: p, x1: p + sz[i], y1: 1e5, y0: n === f.tree && lib(k) ? y0 : r.y0 } : { ...r, y1: p, y0: p - sz[i] };
+        const q = v ? { ...r, x0: p, x1: p + sz[i], y1: e.t ? 1e5 : r.y1, y0: n === f.tree && lib(k) ? y0 : r.y0 } : { ...r, y1: p, y0: p - sz[i] };
         if (!v && i === 0) q.y1 = r.y1;
-        lay(k, q, v ? { ...e, l: e.l && !i, r: e.r && i === m - 1 } : { ...e, t: e.t && !i, b: e.b && i === m - 1 }, zf, c2, path.concat(i));
+        const a = i ? TS[i - 1] : 0, b = i < m - 1 ? TS[i] : 0, t = TS[i];
+        lay(k, q, v ? { ...e, l: i ? 0 : e.l, r: b ? 0 : e.r, L: a || e.L, R: b || e.R } : { ...e, t: i ? 0 : e.t, b: b ? 0 : e.b, T: a || e.T, B: b || e.B }, zf, c2, path.concat(i));
         p += (v ? 1 : -1) * sz[i];
         if (i < m - 1) {
-          if (v) P('Séparation', 'v', clipL(R(p, p + t, n === f.tree && (lib(k) || lib(n.k[i + 1])) ? y0 : r.y0, r.y1 + 1e3 > 1e5 ? 1e5 : (e.t ? 1e5 : r.y1)), Li), bi, zf, { ch: '1 L' }); else P('Traverse horizontale', 'h', clipL(R(r.x0, r.x1, p - t, p), Li), bi, zf, { ch: '1 L' });
+          if (v) P('Séparation', 'v', clipL(R(p, p + t, n === f.tree && (lib(k) || lib(n.k[i + 1])) ? y0 : r.y0, r.y1 + 1e3 > 1e5 ? 1e5 : (e.t ? 1e5 : r.y1)), Li), bi, zf, { ch: '1 L', k: key(path.concat(i), 'sep') }, ov(k, 'sep')); else P('Traverse horizontale', 'h', clipL(R(r.x0, r.x1, p - t, p), Li), bi, zf, { ch: '1 L', k: key(path.concat(i), 'sep') }, ov(k, 'sep'));
           splits.push({ node: n, i, v, pos: v ? p + t / 2 : p - t / 2, a: v ? r.y0 : r.x0, b: v ? r.y1 : r.x1, sz, path }); p += (v ? 1 : -1) * t;
         }
       }); return;
     }
-    if (n.c === 'tiroirs') { drawers(r, e, Math.max(1, n.n || 1), inset || cov, zf - (cov && !inset ? 5 : 0), cov); return }
+    if (n.c === 'tiroirs') { drawers(r, e, Math.max(1, n.n || 1), inset || c2, zf - (c2 && !inset ? 5 : 0), c2, n, path); return }      // derrière une porte, les façades de tiroir sont en retrait
     if (n.c === 'etageres') {
-      const h = (r.y1 - r.y0 - n.n * t) / (n.n + 1);
-      for (let i = 0; i < n.n; i++) { const y = r.y0 + (i + 1) * h + i * t, q = clipL(R(r.x0 + 1, r.x1 - 1, y, y + t), Li); if (q.length < 3 || bb(q).x1 - bb(q).x0 < 60) continue; P('Étagère réglable', 'h', q, bi, zf - (c2 ? 20 : 5), { ch: '1 L', cat: 'etagere' }); hw.taq += 4 }
+      const h = (r.y1 - r.y0 - n.n * t) / (n.n + 1), U = Array.from({ length: n.n }, (_, i) => ov(n, 'e' + i)), E = U.map(u => clamp(+u.e || t, 3, 120)), Y = U.map((u, i) => u.y >= 0 ? r.y0 + u.y : r.y0 + (i + 1) * h + i * t);
+      if (U.some(u => u.y >= 0 || u.e)) { let a = r.y0; Y.forEach((y, i) => { Y[i] = Math.max(y, a); a = Y[i] + E[i] }); a = r.y1; for (let i = n.n - 1; i >= 0; i--) { Y[i] = Math.min(Y[i], a - E[i]); a = Y[i] } }      // les étagères gardent leur ordre et restent dans la case
+      for (let i = 0; i < n.n; i++) { const t = E[i], y = Y[i], q = clipL(R(r.x0 + 1, r.x1 - 1, y, y + t), Li); if (q.length < 3 || bb(q).x1 - bb(q).x0 < 60) continue; P('Étagère réglable', 'h', q, bi, zf - (c2 ? 20 : 5), { ch: '1 L', cat: 'etagere', k: key(path, 'e' + i) }, U[i]); hw.taq += 4 }
       if (n.n && w > 900) warn.push(`Étagère de ${fr(w)} mm de portée en ${t} mm : risque de flèche, ajoutez une séparation.`);
     }
     if (n.c === 'app') {
-      const A = APP[n.a || 'four'] || APP.four, h = r.y1 - r.y0, m = (r.x0 + r.x1) / 2, dp = Math.min(A[5], zf - bi - 5), bw = Math.min(w - 4, A[1] - (A[6] ? 4 : 6)), bh = Math.min(h - 3, A[3] - 8), so = APO[n.a || 'four'], o = so && (so.includes(n.o) ? n.o : so[0]), D = (nm, x0, x1, y0, y1, z0, z1, m, mv) => x1 - x0 > 5 && y1 - y0 > 5 && parts.push({ n: nm, deco: 1, poly: R(x0, x1, y0, y1), z0, z1, m, cat: 'appareil', ...(mv ? { mv } : {}) });
+      const A = APP[n.a || 'four'] || APP.four, h = r.y1 - r.y0, m = (r.x0 + r.x1) / 2, dp = Math.min(A[5], zf - bi - 5), bw = Math.min(w - 4, A[1] - (A[6] ? 4 : 6)), bh = Math.min(h - 3, A[3] - 8), so = APO[n.a || 'four'], o = so && (so.includes(n.o) ? n.o : so[0]), D = (nm, x0, x1, y0, y1, z0, z1, m, mv) => x1 - x0 > 5 && y1 - y0 > 5 && parts.push({ n: nm, deco: 1, poly: R(x0, x1, y0, y1), z0, z1, m, cat: 'appareil', k: key(path, 'ap'), ...(mv ? { mv } : {}) });
       if (w < A[1] - .5 || w > A[2] + .5) warn.push(`${A[0]} : la niche fait ${fr(w)} mm de large, il faut en général ${A[1]} à ${A[2]} mm.`); if (h < A[3] - .5 || h > A[4] + .5) warn.push(`${A[0]} : la niche fait ${fr(h)} mm de haut, il faut en général ${A[3]} à ${A[4]} mm.`); if (zf - bi < A[5]) warn.push(`${A[0]} : il reste ${fr(zf - bi)} mm de profondeur, il en faut environ ${A[5]}.`);
       const z0 = Math.max(bi + 2, zf - dp), rd = /^[ls]l$/.test(n.a), c0 = rd ? '#f6f6f3' : '#b9bec1'; D(A[0], m - bw / 2, m + bw / 2, r.y0 + 1, r.y0 + 1 + bh, z0, zf - 2, c0);
-      if (A[6] && !cov) { const fw = Math.min(A[6][0], w + 2 * t - 4), fh = Math.min(A[6][1], h + t - 3), y = r.y0 + (h - fh) / 2, z = zf + 2, bd = n.a === 'cave' ? 0 : fh * (n.a === 'four' || !n.a ? .17 : .22), mv = !o ? null : o === 'b' ? { t: 'b', y, z: z + 18 } : { t: 'p', x: m + (o === 'g' ? -fw / 2 : fw / 2), z: z + 18, d: o === 'g' ? -1 : 1 }, hx = m + (o === 'g' ? 1 : -1) * (fw / 2 - 30); D(A[0] + ', façade', m - fw / 2, m + fw / 2, y, y + fh - bd, z, z + 18, '#1b1e21', mv); if (bd) D(A[0] + ', bandeau', m - fw / 2, m + fw / 2, y + fh - bd + 2, y + fh, z, z + 18, '#c3c8cb'); if (o === n.o && (o === 'g' || o === 'd')) D(A[0] + ', poignée', hx - 7, hx + 7, y + (fh - bd) * .2, y + (fh - bd) * .8, z + 18, z + 40, '#dde2e5', mv); else D(A[0] + ', poignée', m - fw * .4, m + fw * .4, y + fh - bd - 45, y + fh - bd - 32, z + 18, z + 40, '#dde2e5', mv) }
-      if (rd && !cov) { const cr = Math.min(bw, bh) * .29, C = circleP(m, r.y0 + bh * .47, cr); parts.push({ n: 'Hublot', deco: 1, poly: C, z0: zf - 2, z1: zf + 12, m: '#3a3f44', cat: 'appareil', mv: { t: 'p', x: m + (o === 'd' ? cr : -cr), z: zf + 12, d: o === 'd' ? 1 : -1 } }); D('Commandes', m + bw * .05, m + bw * .42, r.y0 + bh - 100, r.y0 + bh - 35, zf - 2, zf + 3, '#1b1e21') }
+      if (A[6] && !c2) { const fw = Math.min(A[6][0], w + 2 * t - 4), fh = Math.min(A[6][1], h + t - 3), y = r.y0 + (h - fh) / 2, z = zf + 2, bd = n.a === 'cave' ? 0 : fh * (n.a === 'four' || !n.a ? .17 : .22), mv = !o ? null : o === 'b' ? { t: 'b', y, z: z + 18 } : { t: 'p', x: m + (o === 'g' ? -fw / 2 : fw / 2), z: z + 18, d: o === 'g' ? -1 : 1 }, hx = m + (o === 'g' ? 1 : -1) * (fw / 2 - 30); D(A[0] + ', façade', m - fw / 2, m + fw / 2, y, y + fh - bd, z, z + 18, '#1b1e21', mv); if (bd) D(A[0] + ', bandeau', m - fw / 2, m + fw / 2, y + fh - bd + 2, y + fh, z, z + 18, '#c3c8cb'); if (o === n.o && (o === 'g' || o === 'd')) D(A[0] + ', poignée', hx - 7, hx + 7, y + (fh - bd) * .2, y + (fh - bd) * .8, z + 18, z + 40, '#dde2e5', mv); else D(A[0] + ', poignée', m - fw * .4, m + fw * .4, y + fh - bd - 45, y + fh - bd - 32, z + 18, z + 40, '#dde2e5', mv) }
+      if (rd && !c2) { const cr = Math.min(bw, bh) * .29, C = circleP(m, r.y0 + bh * .47, cr); parts.push({ n: 'Hublot', deco: 1, poly: C, z0: zf - 2, z1: zf + 12, m: '#3a3f44', cat: 'appareil', k: key(path, 'ap'), mv: { t: 'p', x: m + (o === 'd' ? cr : -cr), z: zf + 12, d: o === 'd' ? 1 : -1 } }); D('Commandes', m + bw * .05, m + bw * .42, r.y0 + bh - 100, r.y0 + bh - 35, zf - 2, zf + 3, '#1b1e21') }
     }
-    if (n.c === 'penderie') { const y = Math.min(ceilY(Li, r.x0), ceilY(Li, r.x1), r.y1) - 60; if (y - r.y0 < 850) warn.push(`Penderie de ${fr(y - r.y0)} mm sous tringle : compter au moins 950 mm pour des chemises.`); if (f.D < 500) warn.push('Penderie : il faut environ 550 mm de profondeur pour les cintres.'); if (y > r.y0 + 200) { hw.tringle.push(r1(w)); parts.push({ n: 'Tringle', deco: 1, metal: 1, poly: R(r.x0, r.x1, y - 25, y), z0: cd / 2 - 12, z1: cd / 2 + 13, cat: 'etagere' }) } }
-  })(f.tree, { x0: X0 + t, x1: X1 - t, y0: yb + t, y1: 1e5 }, { l: 1, r: 1, t: 1, b: 1 }, cd, false, []);
+    if (n.c === 'penderie') { let y = Math.min(ceilY(Li, r.x0), ceilY(Li, r.x1), r.y1) - 60; const u = ov(n, 'tr'); if (u.y > 0) y = clamp(r.y0 + u.y, r.y0 + 60, y); if (y - r.y0 < 850) warn.push(`Penderie de ${fr(y - r.y0)} mm sous tringle : compter au moins 950 mm pour des chemises.`); if (f.D < 500) warn.push('Penderie : il faut environ 550 mm de profondeur pour les cintres.'); if (y > r.y0 + 200) { hw.tringle.push(r1(w)); parts.push({ n: 'Tringle', deco: 1, metal: 1, poly: R(r.x0, r.x1, y - 25, y), z0: cd / 2 - 12, z1: cd / 2 + 13, cat: 'etagere', k: key(path, 'tr') }) } }
+  })(f.tree, { x0: X0 + tl, x1: X1 - tr, y0: yb + tb, y1: 1e5 }, { l: tl, r: tr, t: tt, b: tb, L: tl, R: tr, T: tt, B: tb }, cd, false, []);
   if (f.back === 'rainure') {                                                    // fond coupé derrière les séparations quand il dépasse 2 m
-    const a = X0 + t - 8, b = X1 - t + 8, cut = [a]; let last = null;
+    const a = X0 + tl - Math.min(8, tl - 2), b = X1 - tr + Math.min(8, tr - 2), cut = [a]; let last = null;
     for (const s of splits) if (s.v && !s.path.length) { if (s.pos - cut.at(-1) > 2000 && last) { cut.push(last) } last = s.pos }
     if (b - cut.at(-1) > 2000 && last && last > cut.at(-1)) cut.push(last); cut.push(b);
-    for (let i = 0; i < cut.length - 1; i++) P('Fond (en rainure)', 'f', clipL(R(cut[i], cut[i + 1], yb + t - 8, 1e5), offL(Li, -8)), 10, bi, { cat: 'fond' });
+    for (let i = 0; i < cut.length - 1; i++) P('Fond (en rainure)', 'f', clipL(R(cut[i], cut[i + 1], yb + tb - Math.min(8, tb - 2), 1e5), offL(Li, -Math.min(8, tt - 2))), 10, bi, { cat: 'fond', k: '|fo' + i }, ov(f, 'fo' + i));
   }
-  function extras() { for (const x of f.extra || []) P(x.n || 'Pièce', x.h <= x.w && x.h <= x.d ? 'h' : x.w <= x.d ? 'v' : 'f', R(x.x, x.x + x.w, x.y, x.y + x.h), x.z, x.z + x.d, { m: x.m || f.mat, cat: 'libre' }) }
+  function extras() { for (const [i, x] of (f.extra || []).entries()) P(x.n || 'Pièce', x.h <= x.w && x.h <= x.d ? 'h' : x.w <= x.d ? 'v' : 'f', R(x.x, x.x + x.w, x.y, x.y + x.h), x.z, x.z + x.d, { m: x.m || f.mat, cat: 'libre', k: '|x' + i }) }
   extras(); f.warn = undefined; warn.splice(0, warn.length, ...new Set(warn)); return fin();
 }
 

@@ -1,5 +1,5 @@
 // Extrait de catalog.js d'Équerre par maj-moteur.sh : matières ajoutées au catalogue
-const MOTEUR = 7;
+const MOTEUR = 8;
 Object.assign(MATS, {
   cachem: { n: 'Mélaminé cachemire', c: '#d8cbbb', g: 0 }, chgris: { n: 'Chêne gris plaqué', c: '#a99a86', g: 1 }, frene: { n: 'Frêne plaqué', c: '#e0cba6', g: 1 }, merisier: { n: 'Merisier plaqué', c: '#b06f45', g: 1 }, teck: { n: 'Teck', c: '#a8733f', g: 1 },
   mdfbc: { n: 'MDF laqué blanc', c: '#fafaf8', g: 0 }, mdfgr: { n: 'MDF laqué gris', c: '#8b9296', g: 0 }, mdfno: { n: 'MDF laqué noir', c: '#1f2022', g: 0 }, mdfro: { n: 'MDF laqué rose poudré', c: '#d9b0a6', g: 0 }, mdfmo: { n: 'MDF laqué moutarde', c: '#cf9d38', g: 0 }, mdfsa: { n: 'MDF laqué vert sapin', c: '#2f5144', g: 0 }, beton: { n: 'Stratifié béton', c: '#a3a19c', g: 0 }, marbre: { n: 'Stratifié marbre blanc', c: '#e9e7e3', g: 0 }
@@ -27,6 +27,6 @@ const Ph = (() => {
     } else if (has('montants')) for (const s of [0, 1]) add(s ? W + 3 : -3, H / 2, D - 20, H - 40, 1, [s ? .8 : -.8, 0, .6]);
     return o;
   }
-  const hw = Bs => { let m = 0, n = 0; for (const { f, B, q } of Bs) if (f.led?.p?.length) { m += strips(f.led, f.W, f.H, f.D, B).reduce((a, s) => a + s.L, 0) * q; n += q } return m ? [['Ruban LED', m / 1000, 'm'], ['Alimentation et interrupteur LED', n, 'jeu']] : [] };
+  const hw = Bs => { let m = 0, n = 0; for (const { f, B, q } of Bs) if (f.led?.p?.length) { const l = strips(f.led, f.W, f.H, f.D, B).reduce((a, s) => a + s.L, 0); if (l > 0) { m += l * q; n += q } } return m ? [['Ruban LED', m / 1000, 'm'], ['Alimentation et interrupteur LED', n, 'jeu']] : [] };
   const h0 = Jt.hw; Jt.hw = Bs => [...h0(Bs), ...hw(Bs)];
 })();

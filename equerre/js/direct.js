@@ -67,8 +67,8 @@ function setZ(f, path, v, s) {                                                  
 }
 function splitAt(f, path, s, z1) {
   const n = nodeAt(f, path), par = path.length && nodeAt(f, path.slice(0, -1)), i = path.at(-1), keep = n.c === 'etageres' ? { c: 'etageres', n: s === 'r' ? Math.max(1, Math.round(n.n / 2)) : n.n } : s === 'c' ? { c: n.c, n: n.n } : { c: 'vide', n: 0 }; if (keep.c === 'app') keep.c = 'vide';
-  if (par && par.s === s) { const z = n.z; n.z = r1(z1); if (s === 'r' && n.c === 'etageres') n.n = keep.n; const m = cell(keep.c, keep.n); if (z) m.z = r1(Math.max(20, z - z1 - f.th)); par.k.splice(i + 1, 0, m); if (par.k.every(q => q.z)) m.z = null; return path }
-  const a = { c: n.c, n: s === 'r' && n.c === 'etageres' ? keep.n : n.n, a: n.a, f: '', z: r1(z1) }, N = { s, k: [a, cell(keep.c, keep.n)], z: n.z, f: n.f }; if (!path.length) f.tree = N; else par.k[i] = N; return [...path, 0];
+  if (par && par.s === s) { const z = n.z; n.z = r1(z1); if (s === 'r' && n.c === 'etageres') n.n = keep.n; poDrop(n, /^[etb]\d/); const m = cell(keep.c, keep.n); poMove(n, m, /^sep$/); if (z) m.z = r1(Math.max(20, z - z1 - f.th)); par.k.splice(i + 1, 0, m); if (par.k.every(q => q.z)) m.z = null; return path }
+  const a = { c: n.c, n: s === 'r' && n.c === 'etageres' ? keep.n : n.n, a: n.a, f: '', z: r1(z1) }, N = { s, k: [a, cell(keep.c, keep.n)], z: n.z, f: n.f }; poMove(n, N, /^sep$/); poMove(n, N, DOORK); if (!path.length) f.tree = N; else par.k[i] = N; return [...path, 0];
 }
 function wallCols(f) { if (f.tree?.s === 'c') { const base = f.tree.k.map(k => ({ ...k, z: null })), n = clamp(Math.ceil(f.W / 850), base.length, 8); f.tree.k = Array.from({ length: n }, (_, i) => clone(base[i % base.length])) } }
 
@@ -152,4 +152,4 @@ let traceOn = false; const Dir = (() => {
   }
 })();
 // 3D : trois poignées sur le meuble
-const grab3 = f => f && f.kind !== 'libre' ? { p: () => { const D = f.D + (f.wt ? +f.ov || 0 : 0); return [[f.W, (f.sr ? f.sr.low : f.H) / 2, D / 2], [f.sl ? (f.sl.run + f.W) / 2 : f.sr ? (f.W - f.sr.run) / 2 : f.W / 2, f.H, D / 2], [f.W / 2, f.H / 2, D]] }, v: () => [f.W, f.H, f.D], start: begin, set(i, v) { const k = 'WHD'[i]; resizeF(f, k, Math.round(v / 10) * 10); setHud(`${['Largeur', 'Hauteur', 'Profondeur'][i]} : ${fr(f[k])} mm`); show3({ B: Bcache(f), grab: grab3(f) }, last3) }, end(ok) { setHud(''); if (ok) after(); else hist(H.u, H.r) } } : null;
+const grab3 = f => f && f.kind !== 'libre' ? { p: () => { const D = f.D + (f.wt ? +f.ov || 0 : 0); return [[f.W, (f.sr ? f.sr.low : f.H) / 2, D / 2], [f.sl ? (f.sl.run + f.W) / 2 : f.sr ? (f.W - f.sr.run) / 2 : f.W / 2, f.H, D / 2], [f.W / 2, f.H / 2, D]] }, v: () => [f.W, f.H, f.D], start: begin, set(i, v) { const k = 'WHD'[i]; resizeF(f, k, Math.round(v / 10) * 10); setHud(`${['Largeur', 'Hauteur', 'Profondeur'][i]} : ${fr(f[k])} mm`); show3(W3(f), last3) }, end(ok) { setHud(''); if (ok) after(); else hist(H.u, H.r) } } : null;
