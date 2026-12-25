@@ -13,13 +13,15 @@ const APO = { four: ['b', 'g', 'd'], micro: ['g', 'd', 'b'], cave: ['d', 'g'], l
 // réglages d'un élément seul : po = { clé: { m matière, n nom, e épaisseur, y hauteur, h hauteur de tiroir, hd et hy poignée, aj: [gauche, droite, bas, haut, arrière, avant] ajoutés, sup: 1 retiré } }
 // sur le meuble pour sa structure, sur chaque case pour son contenu, ses portes et la séparation qui la suit
 const mirK = { cg: 'cd', cd: 'cg', fg: 'fd', fd: 'fg', pg: 'pd', pd: 'pg', p0: 'p2', p2: 'p0', p1: 'p3', p3: 'p1', c0: 'c1', c1: 'c0' };
-const mirO = po => Object.fromEntries(Object.entries(po).map(([k, v]) => [mirK[k] || k, v.aj ? { ...v, aj: [v.aj[1], v.aj[0], ...v.aj.slice(2)] } : v]));
+const mirO = po => Object.fromEntries(Object.entries(po).map(([k, v]) => [mirK[k] || k, { ...v, ...(v.aj ? { aj: [v.aj[1], v.aj[0], ...v.aj.slice(2)] } : {}), ...(v.cu ? { cu: mirCu(v.cu) } : {}) }]));
+// découpes en miroir : un panneau vu de profil (a = 's') change de face, les autres s'inversent en largeur
+const mirCu = cu => Object.fromEntries(Object.entries(cu).map(([j, q]) => [j, { ...q, c: q.c.map(c => q.a === 's' ? { ...c, s: -(c.s || 1) } : { ...c, x: -(c.x || 0), ...(c.q ? { q: [-c.q[0], c.q[1]] } : {}), ...(c.p ? { p: c.p.map(p => [-p[0], p[1]]) } : {}) }) }]));
 // retourne tout le meuble, gauche et droite échangées
 function mirF(f) {
   if (f.kind === 'libre') { const c = Asm.bbx(f.parts).c[0]; for (const p of f.parts) { const m = Asm.mat(p.r); m[0][0] *= -1; m[1][0] *= -1; m[2][0] *= -1; for (let j = 0; j < 3; j++) m[0][j] *= -1; p.p = p.p.map(q => [-q[0], q[1]]).reverse(); for (const c of p.cuts || []) { c.x = -(c.x || 0); if (c.q) c.q = [-c.q[0], c.q[1]]; if (c.p) c.p = c.p.map(q => [-q[0], q[1]]) } p.r = Asm.euler(m); p.c = [2 * c - p.c[0], p.c[1], p.c[2]]; if (p.ex) p.ex = [-p.ex[0], p.ex[1], p.ex[2]] } return }
   const go = n => { if (n.f === 'g' || n.f === 'd') n.f = n.f === 'g' ? 'd' : 'g'; if (n.c === 'app' && APO[n.a || 'four']) { const o = APO[n.a || 'four'].includes(n.o) ? n.o : APO[n.a || 'four'][0]; n.o = { g: 'd', d: 'g' }[o] || o } if (n.k) { n.k.forEach(go); if (n.s === 'c') { const S = n.k.map(q => q.po?.sep), m = n.k.length; n.k.reverse(); n.k.forEach((q, i) => { const v = S[m - 2 - i]; if (v) (q.po ||= {}).sep = v; else if (q.po) delete q.po.sep }) } } if (n.po) n.po = mirO(n.po) };
   if (f.po) { const B = build({ ...f, po: undefined, extra: [] }).parts, N = {}; for (const [a, L] of [['ds', f.sl && f.sr ? [0, 2, 1] : [0, 1]], ...['do', 'pi', 'fo'].map(a => [a, B.filter(p => p.k?.startsWith('|' + a)).map((_, i, A) => A.length - 1 - i)])]) L.forEach((j, i) => { if (f.po[a + j]) N[a + i] = f.po[a + j] }); for (const k in f.po) if (/^(ds|do|pi|fo)\d/.test(k)) delete f.po[k]; f.po = mirO({ ...f.po, ...N }) }
-  if (f.tree) go(f.tree); [f.sl, f.sr] = [f.sr, f.sl]; [f.fl, f.fr] = [f.fr, f.fl]; for (const x of f.extra || []) x.x = r1(f.W - x.x - x.w);
+  if (f.tree) go(f.tree); [f.sl, f.sr] = [f.sr, f.sl]; [f.fl, f.fr] = [f.fr, f.fl]; for (const x of f.extra || []) { x.x = r1(f.W - x.x - x.w); if (x.cu) x.cu = mirCu(x.cu) }
 }
 const cell = (c = 'vide', n = 0, f = '', z = null) => ({ c, n, f, z });
 const cols = (k, z = null, f = '') => ({ s: 'c', k, z, f }), rows = (k, z = null, f = '') => ({ s: 'r', k, z, f });
@@ -79,9 +81,13 @@ function build(f) {
     const b = bb(poly), w = b.x1 - b.x0, h = b.y1 - b.y0, d = z1 - z0; if (w < .5 || h < .5 || d < .5) return null;
     const [L, l, e] = or === 'v' ? [h, d, w] : or === 'h' ? [w, d, h] : or === 'hs' ? [o.len, d, f.th] : [h, w, d];
     const biais = or === 'hs' || poly.length !== 4 || poly.some((q, i) => { const r = poly[(i + 1) % 4]; return Math.abs(q[0] - r[0]) > .1 && Math.abs(q[1] - r[1]) > .1 });
-    const p = { n, or, poly, z0, z1, L: r1(L), l: r1(l), e: r1(e), m: f.mat, ch: '', cat: 'corps', biais, ...o }; parts.push(p); return p;
+    const p = { n, or, poly, z0, z1, L: r1(L), l: r1(l), e: r1(e), m: f.mat, ch: '', cat: 'corps', biais, ...o }; if (u?.cu) p.cu = u.cu; parts.push(p); return p;
   };
-  const fin = () => ({ f, parts, cells, splits, hw, warn });
+  // découpes faites sur un élément : cu = { numéro de la pièce dans l'élément : { c: découpes, z: taille du panneau quand on les a faites } }
+  const fin = () => {
+    let off; const N = {}; for (const p of parts) { if (p.deco || !p.k) continue; const j = N[p.k] = (N[p.k] ?? -1) + 1, q = p.cu?.[j]; delete p.cu; if (!q?.c?.length) continue; const r = Asm.fromB(p, p.k + '#' + j), z = Asm.dims(r); r.par = 1; r.cuts = Asm.fitCuts(q.c, q.z || z, z); p.ref = r; p.dc = r.cuts.map(c => Asm.cutText(r, c)); p.dk = JSON.stringify(r.cuts.map(({ id, ...c }) => c)); if (p.or === 'f') { const O = Asm.outline(r, 0, 1, 2); p.o2 = O; if (O.h) p.hl = O.h } off = [0, 0, 0] }
+    return { f, parts, cells, splits, hw, warn, ...(off ? { off } : {}) };
+  };
   if (f.kind === 'table') {
     const t = f.th, g = f.leg, i = f.inset || 0;
     P('Plateau', 'h', R(0, f.W, f.H - t, f.H), 0, f.D, { ch: '4 côtés', cat: 'plateau', k: '|pl' }, ov(f, 'pl')); let np = 0, nt = 0;
@@ -197,7 +203,7 @@ function build(f) {
     if (b - cut.at(-1) > 2000 && last && last > cut.at(-1)) cut.push(last); cut.push(b);
     for (let i = 0; i < cut.length - 1; i++) P('Fond (en rainure)', 'f', clipL(R(cut[i], cut[i + 1], yb + tb - Math.min(8, tb - 2), 1e5), offL(Li, -Math.min(8, tt - 2))), 10, bi, { cat: 'fond', k: '|fo' + i }, ov(f, 'fo' + i));
   }
-  function extras() { for (const [i, x] of (f.extra || []).entries()) P(x.n || 'Pièce', x.h <= x.w && x.h <= x.d ? 'h' : x.w <= x.d ? 'v' : 'f', R(x.x, x.x + x.w, x.y, x.y + x.h), x.z, x.z + x.d, { m: x.m || f.mat, cat: 'libre', k: '|x' + i }) }
+  function extras() { for (const [i, x] of (f.extra || []).entries()) P(x.n || 'Pièce', x.h <= x.w && x.h <= x.d ? 'h' : x.w <= x.d ? 'v' : 'f', R(x.x, x.x + x.w, x.y, x.y + x.h), x.z, x.z + x.d, { m: x.m || f.mat, cat: 'libre', k: '|x' + i }, x.cu && { cu: x.cu }) }
   extras(); f.warn = undefined; warn.splice(0, warn.length, ...new Set(warn)); return fin();
 }
 
@@ -208,7 +214,7 @@ const matC = m => /^#[0-9a-f]{6}$/i.test(m) ? m : (MATS[m] || MATS.blanc).c;
 function dwgFront(B, S, o = {}) {
   const { f } = B, d = new Dwg(S), fill = p => o.nofill ? '#ffffff' : p.metal ? '#9a9da0' : matC(p.m);
   const ps = B.parts.filter(p => o.fronts || (p.cat !== 'facade' && p.cat !== 'tiroir')).sort((a, b) => a.z1 - b.z1);
-  for (const p of ps) d.poly(flip(p.poly), { h: p.hl?.map(flip), f: p.cat === 'fond' ? shade(fill(p), .93) : fill(p), w: p.cat === 'fond' ? .13 : .25 });
+  for (const p of ps) d.poly(flip(p.o2 || p.poly), { h: p.hl?.map(flip), f: p.cat === 'fond' ? shade(fill(p), .93) : fill(p), w: p.cat === 'fond' ? .13 : .25 });
   if (!o.fronts) for (const c of B.cells) if (c.leaf && c.node.c === 'tiroirs') { const n = c.node.n || 1, h = (c.y1 - c.y0) / n; for (let i = 0; i < n; i++) d.poly(flip(clipL(R(c.x0 + 8, c.x1 - 8, c.y0 + i * h + 8, c.y0 + (i + 1) * h - 8), slopes(f))), { w: .18, dash: [1.5, 1] }) }
   if (o.fronts) for (const p of B.parts) if (p.mv && (p.mv.t === 'p' || p.mv.t === 'a' || p.mv.t === 'b') && !p.deco) { const b = bb(p.poly), my = (b.y0 + b.y1) / 2, mx = (b.x0 + b.x1) / 2, q = p.mv.t === 'a' ? [[b.x0, -b.y0], [mx, -b.y1], [b.x1, -b.y0]] : p.mv.t === 'b' ? [[b.x0, -b.y1], [mx, -b.y0], [b.x1, -b.y1]] : p.mv.d < 0 ? [[b.x1, -b.y0], [b.x0, -my], [b.x1, -b.y1]] : [[b.x0, -b.y0], [b.x1, -my], [b.x0, -b.y1]]; if (!p.biais) d.poly(q, { w: .13, dash: [2, 1.2], open: 1, c: '#555555' }) }
   if (o.dims) {

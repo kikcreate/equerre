@@ -19,6 +19,8 @@ const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,fur
  // calques : « Avant » seul, commun, « Après » seul, deux exemplaires dont un gardé, non posé
  {const ph={l:[{id:'av',n:'Avant'},{id:'ap',n:'Après'}],v:'ap',av:'av'},T=['biblio','commode','cbas','biblio','commode'].map((k,i)=>({...TPL[k][1](),id:'m'+i,name:k+i})),it=[{id:'1',f:'m0',ph:['av']},{id:'2',f:'m1'},{id:'3',f:'m2',ph:['ap']},{id:'4',f:'m3',ph:['av']},{id:'5',f:'m3',ph:['ap']}];
   add('calques',T,{ph,it});add('calques-milieu',[T[1],T[0],T[2]],{ph,it});add('calques-sans-avant',T,{ph:{...ph,av:undefined},it})}
+ // découpes sur un meuble calculé
+ for(const t of ['cbas','biblio','commode','dressing','sousp'])for(let g=0;g<4;g++){const f=TPL[t][1](),L=[...build(f).parts.filter(p=>!p.deco&&p.k)];L.forEach((p,i)=>{if((i+g)%4)return;const b=bb(p.poly);const C=El.info(f,p.k,build(f));if(!C||C.t==='b')return;const o=El.slot(C);(o.cu||={})[0]={c:[{id:'z'+i,k:g%2?'rond':'rect',x:0,y:0,w:40,h:40,d:g===2?5:0,s:1}],z:[b.x1-b.x0,b.y1-b.y0],a:''}});add('decoupe-calcule-'+t+g,[f])}
  // laqué de couleur libre
  add('laque',[{...TPL.cbas[1](),fm:'#336699',mat:'#aabbcc'}]);
  // réglages d'un élément seul : matière, épaisseur, position, retrait, sur le meuble et sur ses cases

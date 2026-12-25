@@ -29,7 +29,7 @@ const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n] ||
 
 // ---------- messages et dialogues ----------
 let toastT;
-function toast(m, ms = 3200) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms) }
+function toast(m, ms = 3200, act) { const t = $('#toast'); t.textContent = m; if (act) { const b = document.createElement('button'); b.textContent = act[0]; b.onclick = () => { t.classList.remove('on'); act[1]() }; t.append(b) } t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms) }
 function dialog(title, html, onOpen) {
   const old = $('#dlg'), d = old.cloneNode(false); if (old.open) old.close(); d.removeAttribute('open'); d.className = ''; old.replaceWith(d);  // élément neuf : aucun écouteur d'un dialogue précédent
   d.innerHTML = `<header><h2>${esc(title)}</h2><button class="ib" data-close aria-label="Fermer">${ic('x')}</button></header><div class="dc">${html}</div>`;
@@ -96,7 +96,7 @@ class Dwg {
     const S = this.S, n = v => +v.toFixed(2);
     return this.o.map(e => { if (e.c || e.f) e = { ...e, c: esc(e.c), f: e.f && esc(e.f) };
       if (e.k === 'l') return `<path d="M${n(e.x1)} ${n(e.y1)}L${n(e.x2)} ${n(e.y2)}" stroke="${e.c}" stroke-width="${n(e.w * S)}"${e.dash ? ` stroke-dasharray="${e.dash.map(v => v * S).join(' ')}"` : ''} fill="none"/>`;
-      if (e.k === 'p') return `<path d="M${e.p.map(q => n(q[0]) + ' ' + n(q[1])).join('L')}${e.open ? '' : 'Z'}${(e.h || []).map(l => `M${l.map(q => n(q[0]) + ' ' + n(q[1])).join('L')}Z`).join('')}"${e.h ? ' fill-rule="evenodd"' : ''} fill="${e.f || 'none'}"${e.fo ? ` fill-opacity="${e.fo}"` : ''} stroke="${e.w ? e.c : 'none'}" stroke-width="${n(e.w * S)}" stroke-linejoin="round"${e.open ? ' stroke-linecap="round"' : ''}${e.al ? ` stroke-opacity="${+e.al}" style="mix-blend-mode:multiply"` : ''}${e.dash ? ` stroke-dasharray="${e.dash.map(v => v * S).join(' ')}"` : ''}/>`;
+      if (e.k === 'p') return `<path d="M${e.p.map(q => n(q[0]) + ' ' + n(q[1])).join('L')}${e.open ? '' : 'Z'}${(e.h || []).map(l => `M${l.map(q => n(q[0]) + ' ' + n(q[1])).join('L')}Z`).join('')}"${e.h ? ' fill-rule="evenodd"' : ''} fill="${e.f || 'none'}"${e.fo ? ` fill-opacity="${e.fo}"` : ''} stroke="${e.w ? e.c : 'none'}" stroke-width="${n(e.w * S)}" stroke-linejoin="round"${e.op !== undefined ? ` opacity="${+e.op}"` : ''}${e.open ? ' stroke-linecap="round"' : ''}${e.al ? ` stroke-opacity="${+e.al}" style="mix-blend-mode:multiply"` : ''}${e.dash ? ` stroke-dasharray="${e.dash.map(v => v * S).join(' ')}"` : ''}/>`;
       if (e.k === 'c') return `<circle cx="${n(e.x)}" cy="${n(e.y)}" r="${n(e.r)}" fill="${e.f || 'none'}" stroke="${e.c}" stroke-width="${n(e.w * S)}"${e.dash ? ` stroke-dasharray="${e.dash.map(v => v * S).join(' ')}"` : ''}/>`;
       if (e.k === 'i') return `<image x="${n(e.x)}" y="${n(e.y)}" width="${n(e.w)}" height="${n(e.h)}" href="${esc(e.jpg.url)}"/>`;
       return `<text x="${n(e.x)}" y="${n(e.y)}" font-size="${n(e.z)}" fill="${e.c}" text-anchor="${{ m: 'middle', s: 'start', e: 'end' }[e.a]}"${e.b ? ' font-weight="700"' : ''}${e.r ? ` transform="rotate(${n(e.r)} ${n(e.x)} ${n(e.y)})"` : ''} font-family="Helvetica,Arial,sans-serif">${esc(e.s)}</text>`;

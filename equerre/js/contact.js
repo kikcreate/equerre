@@ -17,7 +17,7 @@ const Ct = (() => {
   function solid(p) {                                                            // pièce libre
     const m = mat(p.r), S = p.cuts?.length ? Asm.shape(p).S : [{ a: -p.t / 2, b: p.t / 2, L: [p.p] }]; return S.flatMap(s => (s.L.length === 1 && convex(s.L[0]) ? [s.L[0]] : traps(s.L)).map(q => prism(q, s.a, s.b, m, p.c)));
   }
-  const solidB = p => (convex(p.poly) ? [p.poly] : traps([p.poly])).map(q => prism(q, p.z0, p.z1, I3, [0, 0, 0]));     // pièce d'un meuble calculé
+  const solidB = p => p.ref?.cuts ? solid(p.ref) : (convex(p.poly) ? [p.poly] : traps([p.poly])).map(q => prism(q, p.z0, p.z1, I3, [0, 0, 0]));     // pièce d'un meuble calculé
   const boxH = (a, b) => prism([[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], a[2], b[2], I3, [0, 0, 0]);
   const axesOf = (A, B) => { const o = [], put = v => { const l = len(v); if (l < 1e-4) return; v = mulV(v, 1 / l); if (!o.some(q => Math.abs(dot(q, v)) > .9999999)) o.push(v) }; A.N.forEach(put); B.N.forEach(put); if (!(A.sq && B.sq)) for (const e of A.E) for (const f of B.E) put(crs(e, f)); return o };
   const span = (V, n) => { let a = 1e12, b = -1e12; for (const v of V) { const k = v[0] * n[0] + v[1] * n[1] + v[2] * n[2]; if (k < a) a = k; if (k > b) b = k } return [a, b] };

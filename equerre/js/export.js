@@ -19,7 +19,7 @@ async function makePDF(P, onStep = () => { }, only) {
   if (hasRoom) for (const ph of P.room.ph?.l || [null]) {
     const Q = ph ? Ph.P(P, ph.id) : P; onStep(ph ? 'Vue de la pièce, ' + ph.n : 'Vue de la pièce'); let im = null; try { im = await V3.shot({ P: Q, bf }, 1500, 900, 0) } catch { }
     const mk = S => dwgRoom(Q, S, { dims: true, B: bf }), S = pickS(S => { const b = mk(S).box(); return b.w / S < (im ? 215 : 390) && b.h / S < 235 });
-    page('Plan de la pièce' + (ph ? ', ' + ph.n : ''), '1:' + S, () => { put(mk(S), 12, 14, im ? 220 : 396, 240); if (im) pdf.put(new Dwg(1).img(238, 40, 170, 102, im)); if (im) lab(238, 36, 'Vue d’ensemble'); pdf.put(new Dwg(1).text(238, 152, `Hauteur sous plafond : ${fr(P.room.h)} mm`, 3.2, { a: 's' })) });
+    page('Plan de la pièce' + (ph ? ', ' + ph.n : ''), '1:' + S, () => { put(mk(S), 12, 14, im ? 220 : 396, 240); if (im) pdf.put(new Dwg(1).img(238, 40, 170, 102, im)); if (im) lab(238, 36, 'Vue d’ensemble'); pdf.put(new Dwg(1).text(238, 152, `Hauteur sous plafond : ${fr(P.room.h)} mm`, 3.2, { a: 's' })); const H = Ty.hidden(P.room), t = H.length ? 'Calques masqués : ' + H.join(', ') : ''; if (t) pdf.put(new Dwg(1).text(14, 258, t, 2.6, { a: 's', c: '#5b6b7d' })) });
   }
   for (const { f, B, q } of L) {
     onStep(f.name); let im = null, im2 = null, im3 = null; try { if (B.parts.length > 2) { cutList(L); im3 = await V3.shot({ B }, 1500, 950, 0, .6, { ex: .7, lab: 1 }) } im = await V3.shot({ B }, 900, 780, 0); if (B.parts.some(p => p.mv)) im2 = await V3.shot({ B }, 900, 780, .8, .45) } catch { }
