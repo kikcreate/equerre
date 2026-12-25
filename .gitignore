@@ -4,6 +4,7 @@
 *.pem
 *.mdp
 *.apk
+!/publication/Equerre-*.apk
 *.idsig
 out/
 .env*

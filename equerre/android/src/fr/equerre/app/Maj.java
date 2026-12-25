@@ -12,29 +12,25 @@ import java.util.*;
 import org.json.*;
 
 /**
- * Mise à jour depuis les publications GitHub : l'application regarde s'il existe une version plus récente, la propose,
+ * Mise à jour depuis le dossier « publication » du dépôt GitHub : l'application regarde s'il existe une version plus récente, la propose,
  * et n'installe rien sans confirmation. Sans réseau, rien ne se passe et rien ne bloque.
  */
 class Maj {
-  static final String DEPOT = "kikcreate/equerre", FICHIERS = "https://github.com/" + DEPOT + "/releases/download/";
+  static final String PUBLIC = "https://raw.githubusercontent.com/kikcreate/equerre/main/publication/";
   static final long HEURE = 3600000L, MAX = 100000000L;
-  static String api = "https://api.github.com/repos/" + DEPOT + "/releases/latest";
+  static String base = PUBLIC;
 
   final Activity a; volatile boolean occupe, arret;
   Maj(Activity a) { this.a = a; }
 
-  /** Ce qui est publié : numéro de version, adresse du fichier, nouveautés. */
-  static class Version { int n; String url, texte; }
+  /** Ce qui est publié : numéro de version et nouveautés. L'adresse du fichier est construite ici, jamais lue dans version.json. */
+  static class Version { int n; String texte; String url() { return base + "Equerre-" + n + ".apk"; } }
 
-  /** null si la publication n'est pas une version d'Équerre utilisable. */
+  /** null si le fichier version.json n'est pas utilisable. */
   static Version lire(String json) {
     try {
-      JSONObject o = new JSONObject(json); if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null;
-      String t = o.getString("tag_name"); if (!t.matches("v[0-9]{1,6}")) return null; Version v = new Version(); v.n = Integer.parseInt(t.substring(1));
-      String nom = "Equerre-" + v.n + ".apk"; JSONArray l = o.getJSONArray("assets");
-      for (int i = 0; i < l.length(); i++) { JSONObject f = l.getJSONObject(i); if (nom.equals(f.optString("name"))) v.url = f.optString("browser_download_url"); }
-      if (v.url == null || !v.url.equals(FICHIERS + t + "/" + nom)) return null;
-      v.texte = o.isNull("body") ? "" : o.optString("body").trim(); if (v.texte.length() > 700) v.texte = v.texte.substring(0, 700) + "…"; return v;
+      JSONObject o = new JSONObject(json); Object n = o.get("n"); if (!(n instanceof Integer) || (Integer) n < 1 || (Integer) n > 999999) return null; Version v = new Version(); v.n = (Integer) n;
+      v.texte = o.isNull("texte") ? "" : o.optString("texte").trim(); if (v.texte.length() > 700) v.texte = v.texte.substring(0, 700) + "…"; return v;
     } catch (JSONException e) { return null; }
   }
 
@@ -46,7 +42,7 @@ class Maj {
     final long t = System.currentTimeMillis(), vu = memoire().getLong("vu", 0); if (occupe || t >= vu && t - vu < 6 * HEURE) return; occupe = true;
     new Thread() { @Override public void run() {
       Version v = null;
-      try { ByteArrayOutputStream o = new ByteArrayOutputStream(); copier(api, o, 2000000, null); v = lire(o.toString("UTF-8")); memoire().edit().putLong("vu", t).apply(); } catch (Exception e) { }
+      try { ByteArrayOutputStream o = new ByteArrayOutputStream(); copier(base + "version.json", o, 100000, null); v = lire(o.toString("UTF-8")); memoire().edit().putLong("vu", t).apply(); } catch (Exception e) { }
       final Version w = v; long plus = memoire().getLong("plus" + (w == null ? 0 : w.n), 0);
       if (w == null || w.n <= actuelle() || t >= plus && t - plus < 24 * HEURE) { occupe = false; return; }
       a.runOnUiThread(new Runnable() { @Override public void run() { proposer(w); } });
@@ -66,7 +62,7 @@ class Maj {
 
   /** HTTPS seulement, taille limitée ; lève une erreur si le fichier est incomplet. */
   void copier(String url, OutputStream o, long max, Avance av) throws IOException {
-    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setRequestProperty("User-Agent", "Equerre"); c.setRequestProperty("Accept", url.equals(api) ? "application/vnd.github+json" : "*/*");
+    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setRequestProperty("User-Agent", "Equerre"); c.setInstanceFollowRedirects(false); c.setUseCaches(false);
     try {
       if (c.getResponseCode() != 200) throw new IOException("Réponse " + c.getResponseCode()); long total = c.getContentLength(), fait = 0; InputStream i = c.getInputStream(); byte[] b = new byte[65536]; int n;
       while ((n = i.read(b)) > 0) { if (arret) throw new IOException("Arrêté"); if ((fait += n) > max) throw new IOException("Fichier trop gros"); o.write(b, 0, n); if (av != null && total > 0) av.a((int) (fait * 100 / total)); }
@@ -81,7 +77,7 @@ class Maj {
     new Thread() { @Override public void run() {
       final File f = new File(a.getCacheDir(), "maj.apk"); String faute = null;
       try {
-        OutputStream o = new FileOutputStream(f); try { copier(v.url, o, MAX, new Avance() { @Override public void a(int p) { d.setProgress(p); } }); } finally { o.close(); }
+        OutputStream o = new FileOutputStream(f); try { copier(v.url(), o, MAX, new Avance() { @Override public void a(int p) { d.setProgress(p); } }); } finally { o.close(); }
         faute = controler(a, f, v.n); if (faute == null && !arret) installer(f);
       } catch (Exception e) { faute = "La mise à jour n’a pas pu être téléchargée. Équerre reste utilisable, réessayez plus tard."; } finally { f.delete(); occupe = false; }
       final String m = arret ? null : faute;

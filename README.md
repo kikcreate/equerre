@@ -4,8 +4,8 @@ Application de dessin et de mobilier sur mesure, pour tablette Android et stylet
 
 ## Installer
 
-1. Sur la tablette, ouvrez la page [Releases](https://github.com/kikcreate/equerre/releases/latest) de ce dépôt.
-2. Touchez le fichier `Equerre-….apk`, puis ouvrez-le une fois téléchargé.
+1. Sur la tablette, ouvrez le dossier [publication](https://github.com/kikcreate/equerre/tree/main/publication) de ce dépôt.
+2. Touchez le fichier `Equerre-….apk`, puis le bouton de téléchargement, et ouvrez-le une fois téléchargé.
 3. Android demande d'autoriser le navigateur à installer des applications : acceptez, puis touchez Installer.
 
 ## Mises à jour
@@ -20,8 +20,9 @@ Ne désinstallez pas l'application pour la mettre à jour : cela effacerait les 
 - `suivi/`, `stock/`, `releve/` : les trois autres applications, ouvertes depuis Équerre
 - `commun/` : lien entre les quatre applications
 - `equerre/android/` : enveloppe Android et `build.sh`
+- `publication/` : version proposée aux tablettes, `version.json` (`{"n": 13, "texte": "Nouveautés"}`) et `Equerre-N.apk`, où N est le `versionCode`. Ce qui arrive ici sur `main` est proposé à toutes les tablettes.
 
-Une nouvelle version porte l'étiquette `vN` et contient un fichier `Equerre-N.apk`, où N est le `versionCode`. La clé de signature et son mot de passe ne sont pas dans ce dépôt.
+`equerre/android/depot.sh` prépare le contenu du dépôt et contrôle l'APK. La clé de signature et son mot de passe ne sont pas dans ce dépôt.
 
 ## Éléments d'autres auteurs
 
