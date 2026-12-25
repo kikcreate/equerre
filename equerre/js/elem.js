@@ -148,4 +148,4 @@ const El = (() => {
   return { sels, has, many, setM, moveM, shift, dim, slot, thick, pick, pk, at2, svg, grab, panel, list, warn, field, click, setX, out, info, cur: cur_, mergeUp, tidyPo, cross };
 })();
 // contenu de la vue 3D de l'onglet Meubles
-const W3 = f => ({ B: Bcache(f), edit: isA(f) || cutOn ? ED0 : null, pick: isA(f) || cutOn ? null : El.pk, grab: isA(f) || cutOn ? null : El.sels(f).length ? El.grab(f) : grab3(f) });
+const W3 = f => ({ B: Bcache(f), edit: isA(f) || cutOn ? ED0 : null, pick: isA(f) || cutOn ? null : El.pk, grab: isA(f) || cutOn || Tem.sel ? null : El.sels(f).length ? El.grab(f) : grab3(f) });

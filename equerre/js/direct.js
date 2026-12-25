@@ -4,8 +4,8 @@ IC.cherche = 'M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l5 5'; IC.etirer = 'M4 12h16
 
 // ---------- catalogue ----------
 const setDims = (f, L) => { const [w, h, d] = L; if (w > 0) resizeF(f, 'W', w); if (h > 0) resizeF(f, 'H', h); if (d > 0) resizeF(f, 'D', d) };
-function catalog({ all, start = 'm', extra = '', title = 'Catalogue', pick, size }) {
-  let tab = all ? start : 'm', cat = '', q = ''; const lib = libLoad(), mk = {}; let L = null;
+function catalog({ all, obj, start = 'm', cat0 = '', extra = '', title = 'Catalogue', pick, size }) {
+  let tab = obj ? 'o' : all ? start : 'm', cat = cat0, q = ''; const lib = libLoad(), mk = {}; let L = null;
   const want = () => { const m = q.match(/\d[\d.,]*\s*(?:mm|cm|m)?\s*(?:[x×]|\bpar\b)\s*\d.*$/i); return m ? { t: q.slice(0, m.index).trim(), d: dims3(m[0]) } : { t: q.trim(), d: size || null } };
   const list = () => { const { t } = want(), w = plain(t).split(/\s+/).filter(Boolean), ok = s => { const p = plain(s); return w.every(x => p.includes(x) || x.length > 3 && x.endsWith('s') && p.includes(x.slice(0, -1))) }, o = []; if (tab === 'm') { if (cat === '' || w.length) for (const k in TPL) if (ok(TPL[k][0] + ' ' + (TKW[k] || '') + ' ' + (TCATS[TCAT[k]] || ''))) o.push(['t', k]); if (cat && !w.length) for (const k in TPL) if (TCAT[k] === cat) o.push(['t', k]) } else for (const k in OBJ) if (w.length ? ok(OBJ[k][0] + ' ' + (OBJ[k].kw || '') + ' ' + CATS[OBJ[k].cat]) : !cat || OBJ[k].cat === cat) o.push(['o', k]); const hit = ([t, k]) => { const p = plain(t === 't' ? TPL[k][0] : OBJ[k][0]); return w.every(x => p.includes(x) || x.length > 3 && x.endsWith('s') && p.includes(x.slice(0, -1))) ? 0 : 1 }; return w.length ? o.sort((a, b) => hit(a) - hit(b)) : o };
   const card = ([t, k]) => { let n, s, a; if (t === 't') { const f = TPL[k][1](); n = TPL[k][0]; s = [f.W, f.H, f.D]; a = `data-t="${k}"`; mk['t' + k] = () => ({ B: build(f) }) } else { const o = OBJ[k]; n = o[0]; s = [o[1], o[3], o[2]]; a = `data-k="${k}"`; mk['o' + k] = () => ({ it: { o: k }, w: o[1], d: o[2], h: o[3] }) } return `<div class="card"><button ${a}><span class="ph" data-th="${t}${k}"></span><b>${esc(n)}</b><small>${s.map(v => fr(v)).join(' × ')}</small></button></div>` };
@@ -26,10 +26,13 @@ async function libObj(it) { const L = await libLoad(), s = itSize(it, P); ask('G
 
 // ---------- réglages d'un objet ----------
 function objForm(it, z, p = 'it') {
-  const D = OBJ[it.o] || OBJ.chaise, S = D.sz || [], cs = S.findIndex(s => s[1] === z[0] && s[2] === z[1] && s[3] === z[2]); let h = S.length ? Sx(p + '.sz', 'Taille courante', cs, [...(cs < 0 ? [[-1, 'Sur mesure']] : []), ...S.map((s, i) => [i, s[0]])]) : '';
-  h += `<div class="g3" style="margin-top:8px">${F(p + '.w', 'Largeur', r1(z[0]))}${F(p + '.h', 'Hauteur', r1(z[2]))}${F(p + '.d', 'Profondeur', r1(z[1]))}</div>`;
+  const D = OBJ[it.o] || OBJ.chaise, S = D.sz || [], cs = S.findIndex(s => s[1] === z[0] && s[2] === z[1] && s[3] === z[2]); if (D.form) return D.form(it, z, p) + colForm(it, D); let h = S.length && !it.ls ? Sx(p + '.sz', 'Taille courante', cs, [...(cs < 0 ? [[-1, 'Sur mesure']] : []), ...S.map((s, i) => [i, s[0]])]) : '';
+  h += it.ls ? `<p class="hint">${z.slice(0, 3).map((v, i) => fr(z[[0, 2, 1][i]], 1)).join(' × ')} mm. Taille bloquée.</p>` : `<div class="g3" style="margin-top:8px">${F(p + '.w', 'Largeur', r1(z[0]))}${F(p + '.h', 'Hauteur', r1(z[2]))}${F(p + '.d', 'Profondeur', r1(z[1]))}</div>`;
   const V = Object.entries(D.v).filter(([, v]) => typeof v[3] !== 'function' || v[3](it)); if (V.length) h += `<div class="g2" style="margin-top:8px">${V.map(([k, v]) => Array.isArray(v[2]) ? Sx(p + 'v.' + k, v[0], oOpt(it, k), v[2], k === 'ch') : F(p + 'v.' + k, v[0], oOpt(it, k))).join('')}</div>`;
-  for (const [k, n] of D.col) { const c = oCol(it, k), f = finOf(c); h += D_('oc' + k, `<span>${esc(n)}</span><em><i style="background:${Teinte.bg(c)}"></i>${esc(f.n || 'D’origine')}</em>`, Teinte.pick('oc', k + ':', c)) }
+  return h + colForm(it, D);
+}
+function colForm(it, D) {
+  let h = ''; for (const [k, n] of D.col) { const c = oCol(it, k), f = finOf(c); h += D_('oc' + k, `<span>${esc(n)}</span><em><i style="background:${Teinte.bg(c)}"></i>${esc(f.n || 'D’origine')}</em>`, Teinte.pick('oc', k + ':', c)) }
   return h;
 }
 // un objet du catalogue devient un assemblage de pièces, à partir de ses volumes
@@ -51,7 +54,8 @@ function makeObj(it) {
   dialog('Fabriquer cet objet', `<p>« ${esc(z[3])} » devient un assemblage de ${o.length} pièce${o.length > 1 ? 's' : ''}, à la même place et aux mêmes cotes. Vous pourrez modifier et découper chaque pièce, puis sortir son plan de fabrication.</p><p class="hint">Les pièces suivent la forme de l’objet : vérifiez les épaisseurs et les assemblages avant de couper.${skip ? ` ${skip} élément${skip > 1 ? 's' : ''} non repris, comme les tissus, les coussins ou les petits accessoires.` : ''}</p><footer><button class="b pri" data-k="go">Créer les pièces</button></footer>`, d => d.addEventListener('click', e => { if (!e.target.closest('[data-k]')) return; d.close(); const f = Asm.fresh(z[3], o); f.notes = 'Pièces tirées de la forme de l’objet : vérifier épaisseurs et assemblages.'; edit(() => { P.furn.push(f); Asm.norm(f); const n = { ...it, f: f.id }; for (const k of ['o', 'w', 'd', 'h', 'c', 'v', 'n', 'mi', 'dj']) delete n[k]; P.room.it[P.room.it.findIndex(q => q.id === it.id)] = n }); cur = f.id; selC = []; selA = []; mv = '3d'; setMode('meubles'); toast('Touchez « Plan de fabrication » pour sortir le plan.', 5000) }));
 }
 const D_ = (k, t, h) => `<details data-d="${k}" class="cold"${openD[k] ? ' open' : ''}><summary>${t}</summary><div>${h}</div></details>`;
-function objSet(it, a, k, val) {                                                 // a : '' cote ou taille, 'v' option, 'c' couleur
+function objSet(it, a, k, val) { if (OBJ[it.o]?.set?.(it, a, k, val)) return; if (it.ls && a === '') return;
+                                                   // a : '' cote ou taille, 'v' option, 'c' couleur
   const D = OBJ[it.o] || OBJ.chaise; if (a === 'v') return void ((it.v ||= {})[k] = Array.isArray(D.v[k][2]) ? D.v[k][2].find(q => String(q[0]) === String(val))?.[0] : clamp(Math.round(num(val, D.v[k][1])), D.v[k][2], D.v[k][3])); if (a === 'c') return void ((it.c ||= {})[k] = val);
   if (k === 'sz') { const s = D.sz[val]; if (s) [, it.w, it.d, it.h] = s; if (s && it.o === 'tapis') it.v = { ...it.v, f: /rond/i.test(s[0]) ? 1 : 0 }; if (s && it.o === 'cadre' && /cadres/i.test(s[0])) it.v = { ...it.v, n: /mur/i.test(s[0]) ? 4 : 3 }; return } const i = { w: 0, d: 1, h: 2 }[k], b = [it.w || D[1], it.d || D[2], it.h || D[3]]; it[k] = clamp(num(val, b[i]), 3, 12000);
 }
@@ -86,7 +90,7 @@ function holdWalls(P) {                                                         
   return () => { if (r.pts.length !== m) return; const Q = walls(r); for (const { o, l, p, end } of op) if (Q[o.w] && l) o.p = end ? p + Q[o.w].l - l : p; for (const b of rec) { const w = Q[b.i], f = b.it.f && P.furn.find(f => f.id === b.it.f); if (b.full && f && f.kind !== 'libre') resizeF(f, 'W', w.l); const s = itSize(b.it, P), a = b.full ? w.l / 2 : clamp(b.end ? b.a + w.l - b.l : b.a, Math.min(s[0], w.l) / 2, Math.max(w.l - s[0] / 2, w.l / 2)); b.it.r = ((Math.atan2(-w.n[0], w.n[1]) * 180 / Math.PI) + 360) % 360; b.it.x = w.a[0] + w.u[0] * a + w.n[0] * s[1] / 2; b.it.y = w.a[1] + w.u[1] * a + w.n[1] * s[1] / 2 } };
 }
 function setWall(P, i, n) { const r = P.room, go = holdWalls(P), w = walls(r)[i], d = n - w.l, m = r.pts.length, j = (i + 1) % m, dx = w.u[0] * d, dy = w.u[1] * d; r.pts[j] = [r.pts[j][0] + dx, r.pts[j][1] + dy]; const nx = r.pts[(j + 1) % m]; if (m > 3 && Math.abs((nx[0] - w.b[0]) * w.u[0] + (nx[1] - w.b[1]) * w.u[1]) < 1) r.pts[(j + 1) % m] = [nx[0] + dx, nx[1] + dy]; r.pts = r.pts.map(p => p.map(v => Math.round(v * 10) / 10)); go(); Plan.fixOps() }
-const canSize = (it, P) => !it.f ? !OBJ[it.o]?.sy || OBJ[it.o].sy === 'tab' : P.furn.find(f => f.id === it.f)?.kind !== 'libre' && !P.room.it.some(q => q !== it && q.lk && q.f === it.f);     // un exemplaire bloqué garde sa taille
+const canSize = (it, P) => it.ls ? false : !it.f ? !OBJ[it.o]?.sy || OBJ[it.o].sy === 'tab' : P.furn.find(f => f.id === it.f)?.kind !== 'libre' && !P.room.it.some(q => q !== it && (q.lk || q.ls) && q.f === it.f);     // un exemplaire bloqué garde sa taille
 function sizeIt(it, P, w, d) { const f = it.f && P.furn.find(f => f.id === it.f); if (f) { if (w) resizeF(f, 'W', w); if (d) resizeF(f, 'D', d - (f.wt ? +f.ov || 0 : 0)) } else { if (w) it.w = clamp(r1(w), 20, 12000); if (d) it.d = clamp(r1(d), 10, 12000) } return itSize(it, P) }
 function stretch(it, P, h, w, d) { const s0 = itSize(it, P), s = sizeIt(it, P, w, d), c = rotP(h[0] * (s[0] - s0[0]) / 2, h[1] * (s[1] - s0[1]) / 2, it.r || 0, [it.x, it.y]); it.x = c[0]; it.y = c[1] }
 function backSide(it, P) { const r = it.r || 0, s = itSize(it, P); for (const w of walls(P.room)) { const n = (it.x - w.a[0]) * w.n[0] + (it.y - w.a[1]) * w.n[1], da = Math.abs(((r - Math.atan2(-w.n[0], w.n[1]) * 180 / Math.PI) % 360 + 540) % 360 - 180); if (Math.abs(n - s[1] / 2) < 8 && da < 1) return true } return false }
