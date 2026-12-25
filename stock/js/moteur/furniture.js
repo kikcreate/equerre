@@ -15,10 +15,10 @@ const APO = { four: ['b', 'g', 'd'], micro: ['g', 'd', 'b'], cave: ['d', 'g'], l
 const mirK = { cg: 'cd', cd: 'cg', fg: 'fd', fd: 'fg', pg: 'pd', pd: 'pg', p0: 'p2', p2: 'p0', p1: 'p3', p3: 'p1', c0: 'c1', c1: 'c0' };
 const mirO = po => Object.fromEntries(Object.entries(po).map(([k, v]) => [mirK[k] || k, { ...v, ...(v.aj ? { aj: [v.aj[1], v.aj[0], ...v.aj.slice(2)] } : {}), ...(v.cu ? { cu: mirCu(v.cu) } : {}) }]));
 // découpes en miroir : un panneau vu de profil (a = 's') change de face, les autres s'inversent en largeur
-const mirCu = cu => Object.fromEntries(Object.entries(cu).map(([j, q]) => [j, { ...q, c: q.c.map(c => q.a === 's' ? { ...c, s: -(c.s || 1) } : { ...c, x: -(c.x || 0), ...(c.q ? { q: [-c.q[0], c.q[1]] } : {}), ...(c.p ? { p: c.p.map(p => [-p[0], p[1]]) } : {}) }) }]));
+const mirCu = cu => Object.fromEntries(Object.entries(cu).map(([j, q]) => [j, { ...q, c: q.c.map(c => q.a === 's' ? { ...c, s: -(c.s || 1) } : Asm.mirC(Asm.O0, c, 0)) }]));
 // retourne tout le meuble, gauche et droite échangées
 function mirF(f) {
-  if (f.kind === 'libre') { const c = Asm.bbx(f.parts).c[0]; for (const p of f.parts) { const m = Asm.mat(p.r); m[0][0] *= -1; m[1][0] *= -1; m[2][0] *= -1; for (let j = 0; j < 3; j++) m[0][j] *= -1; p.p = p.p.map(q => [-q[0], q[1]]).reverse(); for (const c of p.cuts || []) { c.x = -(c.x || 0); if (c.q) c.q = [-c.q[0], c.q[1]]; if (c.p) c.p = c.p.map(q => [-q[0], q[1]]) } p.r = Asm.euler(m); p.c = [2 * c - p.c[0], p.c[1], p.c[2]]; if (p.ex) p.ex = [-p.ex[0], p.ex[1], p.ex[2]] } return }
+  if (f.kind === 'libre') { const c = Asm.bbx(f.parts).c[0]; for (const p of f.parts) { const m = Asm.mat(p.r); m[0][0] *= -1; m[1][0] *= -1; m[2][0] *= -1; for (let j = 0; j < 3; j++) m[0][j] *= -1; p.p = p.p.map(q => [-q[0], q[1]]).reverse(); if (p.cuts) p.cuts = p.cuts.map(c => Asm.mirC(Asm.O0, c, 0)); p.r = Asm.euler(m); p.c = [2 * c - p.c[0], p.c[1], p.c[2]]; if (p.ex) p.ex = [-p.ex[0], p.ex[1], p.ex[2]] } return }
   const go = n => { if (n.f === 'g' || n.f === 'd') n.f = n.f === 'g' ? 'd' : 'g'; if (n.c === 'app' && APO[n.a || 'four']) { const o = APO[n.a || 'four'].includes(n.o) ? n.o : APO[n.a || 'four'][0]; n.o = { g: 'd', d: 'g' }[o] || o } if (n.k) { n.k.forEach(go); if (n.s === 'c') { const S = n.k.map(q => q.po?.sep), m = n.k.length; n.k.reverse(); n.k.forEach((q, i) => { const v = S[m - 2 - i]; if (v) (q.po ||= {}).sep = v; else if (q.po) delete q.po.sep }) } } if (n.po) n.po = mirO(n.po) };
   if (f.po) { const B = build({ ...f, po: undefined, extra: [] }).parts, N = {}; for (const [a, L] of [['ds', f.sl && f.sr ? [0, 2, 1] : [0, 1]], ...['do', 'pi', 'fo'].map(a => [a, B.filter(p => p.k?.startsWith('|' + a)).map((_, i, A) => A.length - 1 - i)])]) L.forEach((j, i) => { if (f.po[a + j]) N[a + i] = f.po[a + j] }); for (const k in f.po) if (/^(ds|do|pi|fo)\d/.test(k)) delete f.po[k]; f.po = mirO({ ...f.po, ...N }) }
   if (f.tree) go(f.tree); [f.sl, f.sr] = [f.sr, f.sl]; [f.fl, f.fr] = [f.fr, f.fl]; for (const x of f.extra || []) { x.x = r1(f.W - x.x - x.w); if (x.cu) x.cu = mirCu(x.cu) }
@@ -71,6 +71,14 @@ function sizes(node, total, t) {                                                
 // étire un élément : un contour droit suit ses quatre côtés, un contour en pente garde sa forme et ne change que par le bas et en profondeur
 const adj = (p, z0, z1, a) => { const b = bb(p), sq = p.length === 4 && p.every(q => (Math.abs(q[0] - b.x0) < .01 || Math.abs(q[0] - b.x1) < .01) && (Math.abs(q[1] - b.y0) < .01 || Math.abs(q[1] - b.y1) < .01)), W = b.x1 - b.x0, H = b.y1 - b.y0, l = sq ? Math.max(a[0], 5 - W) : 0, r = sq ? Math.max(a[1], 5 - W - l) : 0, d = Math.max(a[2], 5 - H), h = sq ? Math.max(a[3], 5 - H - d) : 0, k = Math.max(a[4], 3 - (z1 - z0)); return [p.map(q => [q[0] + (Math.abs(q[0] - b.x0) < .01 ? -l : Math.abs(q[0] - b.x1) < .01 ? r : 0), q[1] + (Math.abs(q[1] - b.y0) < .01 ? -d : Math.abs(q[1] - b.y1) < .01 ? h : 0)]), z0 - k, z1 + Math.max(a[5], 3 - (z1 - z0) - k)] };
 function reDim(o, p, z0, z1, q) { const b = bb(p), c = bb(q[0]), A = [b.x1 - b.x0, b.y1 - b.y0, z1 - z0], B = [c.x1 - c.x0, c.y1 - c.y0, q[2] - q[1]], n = {}, seen = []; for (const k of ['L', 'l', 'e']) if (o[k] !== undefined) { const i = [0, 1, 2].filter(i => !seen.includes(i)).sort((i, j) => Math.abs(A[i] - o[k]) - Math.abs(A[j] - o[k]))[0]; seen.push(i); n[k] = r1(B[i]) } return n }
+// ----- pieds réglables sous les pièces qui touchent le sol : f.vp = { h hauteur, t:'ins'|'equ'|'pat', d:'M6'|'M8'|'M10', n en plus par longueur } -----
+const VPT = { ins: ['Vérin vissé dans un insert', 'Percez sous la pièce, vissez l’insert puis le pied.'], equ: ['Vérin sur équerre', 'Se visse contre la pièce, sans percer dessous.'], pat: ['Patin fixe', 'Se cloue ou se visse, sans réglage.'] }, VPD = { M6: [8.5, 13], M8: [11, 16], M10: [13, 20] };
+function feet(f, parts, h) {
+  const v = f.vp; if (!v || !(h > 0)) return null; const G = parts.filter(p => !p.deco && !/^\|pi/.test(p.k || '')).map(p => { const b = bb(p.poly); return { p, a: [b.x0, p.z0], b: [b.x1, p.z1], y: b.y0, h: b.y1 - b.y0 } }).filter(q => Math.abs(q.y - h) < 1), D = q => [q.b[0] - q.a[0], q.b[1] - q.a[1]], big = q => Math.min(...D(q)) > 120, B = G.filter(big), o = [], ok = q => !B.some(w => w !== q && [0, 1].every(k => Math.min(q.b[k], w.b[k]) - Math.max(q.a[k], w.a[k]) > -2)), T = VPT[v.t] ? v.t : 'ins', d = VPD[v.d] ? v.d : 'M8';
+  const put = (q, x, z) => { if (o.some(e => Math.hypot(e.x - x, e.z - z) < 45)) return; const w = Math.min(...D(q)), sl = parts.find(p => p === q.p); o.push({ p: sl, x: r1(x), y: h, z: r1(z), h, t: T, d, o: VPD[d][0], pr: VPD[d][1], w }) }, at = (a, b, e, l = 800) => { const L = b - a; if (L < 130) return [(a + b) / 2]; const n = Math.max(2, Math.ceil((L - 2 * e) / l) + 1); return Array.from({ length: n }, (_, i) => a + e + (L - 2 * e) * i / (n - 1)) };
+  for (const q of G) { const [w, z] = D(q), m = Math.min(w, z); if (big(q)) for (const x of at(q.a[0], q.b[0], 45)) for (const y of at(q.a[1], q.b[1], 45)) put(q, x, y); else if (!ok(q) || m < 9) continue; else if (Math.max(w, z) < 130) put(q, (q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2); else if (w >= z) for (const x of at(q.a[0], q.b[0], 45)) put(q, x, (q.a[1] + q.b[1]) / 2); else for (const y of at(q.a[1], q.b[1], 45)) put(q, (q.a[0] + q.b[0]) / 2, y) }
+  for (const e of o) for (const [w, a, b] of T === 'pat' ? [[24, 0, h]] : [[30, 0, Math.min(7, h * .4)], [8, Math.min(7, h * .4), h]]) parts.push({ n: 'Pied réglable', deco: 1, metal: 1, rd: 1, poly: R(e.x - w / 2, e.x + w / 2, a, b), z0: e.z - w / 2, z1: e.z + w / 2, cat: 'pied', k: '|ft' }); return o;
+}
 function build(f) {
   if (f.kind === 'libre') return Asm.buildA(f);
   const parts = [], cells = [], splits = [], hw = { ch: 0, coul: {}, taq: 0, poi: 0, tringle: [], pieds: 0, verin: 0, rail: 0 }, warn = [];
@@ -86,18 +94,18 @@ function build(f) {
   // découpes faites sur un élément : cu = { numéro de la pièce dans l'élément : { c: découpes, z: taille du panneau quand on les a faites } }
   const fin = () => {
     let off; const N = {}; for (const p of parts) { if (p.deco || !p.k) continue; const j = N[p.k] = (N[p.k] ?? -1) + 1, q = p.cu?.[j]; delete p.cu; if (!q?.c?.length) continue; const r = Asm.fromB(p, p.k + '#' + j), z = Asm.dims(r); r.par = 1; r.cuts = Asm.fitCuts(q.c, q.z || z, z); p.ref = r; p.dc = r.cuts.map(c => Asm.cutText(r, c)); p.dk = JSON.stringify(r.cuts.map(({ id, ...c }) => c)); if (p.or === 'f') { const O = Asm.outline(r, 0, 1, 2); p.o2 = O; if (O.h) p.hl = O.h } off = [0, 0, 0] }
-    return { f, parts, cells, splits, hw, warn, ...(off ? { off } : {}) };
+    const vp = feet(f, parts, f.base === 'pieds' ? Math.max(+f.bh, 0) : +f.vp?.h || 0); return { f, ...(vp ? { vp } : {}), parts, cells, splits, hw, warn, ...(off ? { off } : {}) };
   };
   if (f.kind === 'table') {
     const t = f.th, g = f.leg, i = f.inset || 0;
     P('Plateau', 'h', R(0, f.W, f.H - t, f.H), 0, f.D, { ch: '4 côtés', cat: 'plateau', k: '|pl' }, ov(f, 'pl')); let np = 0, nt = 0;
-    for (const x of [i, f.W - i - g]) for (const z of [i, f.D - i - g]) P('Pied', 'v', R(x, x + g, 0, f.H - t), z, z + g, { cat: 'pied', k: '|p' + np }, ov(f, 'p' + np++));
+    for (const x of [i, f.W - i - g]) for (const z of [i, f.D - i - g]) P('Pied', 'v', R(x, x + g, +f.vp?.h || 0, f.H - t), z, z + g, { cat: 'pied', k: '|p' + np }, ov(f, 'p' + np++));
     if (f.ah) { const a = 22; for (const z of [i + 8, f.D - i - 8 - a]) P('Traverse longue', 'f', R(i + g, f.W - i - g, f.H - t - f.ah, f.H - t), z, z + a, { L: f.W - 2 * (i + g), l: f.ah, cat: 'corps', k: '|l' + nt }, ov(f, 'l' + nt++)); nt = 0; for (const x of [i + 8, f.W - i - 8 - a]) P('Traverse courte', 'h', R(x, x + a, f.H - t - f.ah, f.H - t), i + g, f.D - i - g, { L: f.D - 2 * (i + g), l: f.ah, e: a, k: '|c' + nt }, ov(f, 'c' + nt++)) }
     extras(); return fin();
   }
   const t = f.th, tl = T_(f, 'cg'), tr = T_(f, 'cd'), tt = T_(f, ['ds0', 'ds1', 'ds2'].find(k => ov(f, k).e) || 'ds0'), tb = T_(f, ['do0', 'do1', 'do2', 'do3', 'do4', 'do5'].find(k => ov(f, k).e) || 'do0'), sT = n => n.k.slice(0, -1).map(k => T_(k, 'sep')), sM = n => n.k.length > 1 ? sT(n).reduce((a, v) => a + v, 0) / (n.k.length - 1) : t;
   const slope = !!(f.sl || f.sr), over = slope || f.top === 'sur', wt = slope ? 0 : +f.wt || 0, Lo = offL(slopes(f), wt), Li = offL(Lo, tt);
-  const X0 = +f.fl || 0, X1 = f.W - (+f.fr || 0), yb = f.base === 'sol' ? 0 : +f.bh, y0 = f.base === 'pieds' ? yb : 0;
+  const X0 = +f.fl || 0, X1 = f.W - (+f.fr || 0), vh = f.vp && f.base !== 'pieds' ? +f.vp.h || 0 : 0, yb = f.base === 'sol' ? vh : Math.max(+f.bh, vh), y0 = f.base === 'pieds' ? yb : vh;
   const hasOv = n => (n.f && n.f !== 'cs') || (!n.s && n.c === 'app' && !!APP[n.a || 'four']?.[6]) || (!n.s && n.c === 'tiroirs') || (n.k || []).some(hasOv);
   const ap = f.fit === 'applique' && hasOv(f.tree), cd = f.D - (ap ? f.ft + 2 : 0);
   // côtés
@@ -116,9 +124,9 @@ function build(f) {
   // dessous, socle, pieds
   const bz = f.back === 'applique' ? +f.bt : 0, bi = f.back === 'rainure' ? 10 + +f.bt : bz;
   const rc = f.tree.s === 'c' ? f.tree.k : [], ws = rc.length ? sizes(f.tree, X1 - X0 - tl - tr, sM(f.tree)) : [], lib = n => n?.c === 'libre' && !n.s; let run = null, px = X0 + tl, nu = 0;
-  const under = (a, b) => { P('Dessous', 'h', clipL(R(a, b, yb, yb + tb), Li), 0, cd, { ch: '1 L', k: '|do' + nu }, ov(f, 'do' + nu)); if (f.base === 'plinthe') P('Plinthe', 'f', R(a, b, 0, yb), cd - 40 - t, cd - 40, { L: r1(b - a), l: yb, k: '|pi' + nu }, ov(f, 'pi' + nu)); nu++ };
+  const under = (a, b) => { P('Dessous', 'h', clipL(R(a, b, yb, yb + tb), Li), 0, cd, { ch: '1 L', k: '|do' + nu }, ov(f, 'do' + nu)); if (f.base === 'plinthe') P('Plinthe', 'f', R(a, b, vh, yb), cd - 40 - t, cd - 40, { L: r1(b - a), l: r1(yb - vh), k: '|pi' + nu }, ov(f, 'pi' + nu)); nu++ };
   if (!rc.some(lib)) under(X0 + tl, X1 - tr); else rc.forEach((n, i) => { if (!lib(n)) run ??= px; const e = px + ws[i]; if (run !== null && (lib(rc[i + 1]) || i === rc.length - 1) && !lib(n)) { under(run, e); run = null } px = e + T_(n, 'sep') });
-  if (f.base === 'pieds') { const n = Math.max(2, Math.ceil((X1 - X0) / 900) + 1); hw.pieds = n * 2; for (let i = 0; i < n; i++) for (const z of [40, cd - 80]) parts.push({ n: 'Pied', deco: 1, metal: 1, poly: R(X0 + 40 + i * (X1 - X0 - 120) / (n - 1), X0 + 80 + i * (X1 - X0 - 120) / (n - 1), 0, yb), z0: z, z1: z + 40, cat: 'pied', k: '|ft' }) }
+  if (f.base === 'pieds' && !f.vp) { const n = Math.max(2, Math.ceil((X1 - X0) / 900) + 1); hw.pieds = n * 2; for (let i = 0; i < n; i++) for (const z of [40, cd - 80]) parts.push({ n: 'Pied', deco: 1, metal: 1, poly: R(X0 + 40 + i * (X1 - X0 - 120) / (n - 1), X0 + 80 + i * (X1 - X0 - 120) / (n - 1), 0, yb), z0: z, z1: z + 40, cat: 'pied', k: '|ft' }) }
   if (f.back === 'applique') P('Fond', 'f', clipL(R(X0, X1, y0, 1e5), Lo), 0, bz, { cat: 'fond', m: f.mat, k: '|fo0' }, ov(f, 'fo0'));
   if (f.fl) P('Fileur gauche', 'f', clipL(R(0, X0, y0, 1e5), Lo), cd - t, cd, { ch: '1 L', k: '|fg' }, ov(f, 'fg'));
   if (f.fr) P('Fileur droit', 'f', clipL(R(X1, f.W, y0, 1e5), Lo), cd - t, cd, { ch: '1 L', k: '|fd' }, ov(f, 'fd'));
@@ -225,6 +233,7 @@ function dwgFront(B, S, o = {}) {
       if (!o.fronts) for (const c of B.cells) if (c.leaf) { const w = c.x1 - c.x0, y = c.y1 - c.y0, my = Math.min(maxCeil(slopes(f), c.x0, c.x1), c.y1), cy = c.y0 + Math.min(y / 2, (Math.min(ceilY(slopes(f), c.x0), ceilY(slopes(f), c.x1), my) - c.y0) / 2 || y / 2); if (w > 14 * S && y > 5 * S) { const s = `${fr(w)} × ${fr(y)}`, tw = textW(s, 2.3 * S) + 2 * S; let ty = cy; if (c.node.c === 'etageres' && c.node.n) { const h = (y - c.node.n * f.th) / (c.node.n + 1); ty = c.y0 + h / 2 } d.rect((c.x0 + c.x1) / 2 - tw / 2, -ty - 2 * S, tw, 3.4 * S, { f: '#ffffff', w: 0, fo: .8 }); d.text((c.x0 + c.x1) / 2, -ty + .6 * S, s, 2.3, { ed: 'c:' + c.path.join('.') }) } }
     }
   }
+  if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, o.fronts ? 'fac' : 'int', o);
   return d;
 }
 function dwgSide(B, S, o = {}) {                                                  // coupe verticale, façade à gauche
@@ -235,6 +244,7 @@ function dwgSide(B, S, o = {}) {                                                
   if (f.kind === 'table') B.parts.forEach(p => { const b = bb(p.poly); d.rect(D - p.z1, -b.y1, p.z1 - p.z0, b.y1 - b.y0, { f: matC(p.m), w: .25 }) });
   else for (const p of B.parts) { const y = cut(p); if (y) d.rect(D - p.z1, -y[1], p.z1 - p.z0, y[1] - y[0], { f: p.metal ? '#9a9da0' : shade(matC(p.m), .86), w: .35 }) }
   if (o.dims) { d.dim(0, 0, D, 0, 8, fr(D), 'D'); d.dim(D, 0, D, -f.H, 8, fr(f.H), 'H'); if (f.kind === 'caisson' && f.base !== 'sol') d.dim(0, -f.bh, 0, 0, 7, fr(f.bh), 'bh') }
+  if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, 'cote', o);
   return d;
 }
 function dwgTop(B, S, o = {}) {                                                   // coupe horizontale, façade en bas
@@ -243,13 +253,14 @@ function dwgTop(B, S, o = {}) {                                                 
   if (f.kind === 'table') d.rect(0, 0, f.W, f.D, { f: matC(f.mat), w: .35 });
   for (const p of B.parts) { const q = p.poly, x = []; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if ((a[1] <= ys) !== (b[1] <= ys)) x.push(a[0] + (b[0] - a[0]) * (ys - a[1]) / (b[1] - a[1])) }); if (x.length > 1) { const a = Math.min(...x), b = Math.max(...x); d.rect(a, p.z0, b - a, p.z1 - p.z0, { f: p.metal ? '#9a9da0' : shade(matC(p.m), .86), w: f.kind === 'table' ? .18 : .35, dash: f.kind === 'table' ? [1.5, 1] : undefined }) } }
   if (o.dims) { d.dim(0, f.D, f.W, f.D, 8, fr(f.W), 'W'); d.dim(f.W, f.D, f.W, 0, 8, fr(f.D), 'D') }
+  if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, 'haut', o);
   return d;
 }
 
 function dwgAsm(B, S, o, v) {                                                     // assemblage vu de côté (1) ou de dessus (2)
   const { f, off } = B, d = new Dwg(S), key = v === 1 ? 0 : 1, L = f.parts.map(p => ({ p, z: Asm.bbx([p]).b[key] })).sort((a, b) => a.z - b.z);
   for (const { p } of L) { const O = Asm.outline(p, v === 1 ? 2 : 0, v === 1 ? 1 : 2, key, off), Z = l => l.map(q => v === 1 ? [f.D - q[0], -q[1]] : q); d.poly(Z(O), { h: O.h?.map(Z), f: matC(p.m), w: .25 }) }
-  if (o.dims) { if (v === 1) { d.dim(0, 0, f.D, 0, 8, fr(f.D)); d.dim(f.D, 0, f.D, -f.H, 8, fr(f.H)) } else { d.dim(0, f.D, f.W, f.D, 8, fr(f.W)); d.dim(f.W, f.D, f.W, 0, 8, fr(f.D)) } } return d;
+  if (o.dims) { if (v === 1) { d.dim(0, 0, f.D, 0, 12, fr(f.D)); d.dim(f.D, 0, f.D, -f.H, 12, fr(f.H)) } else { d.dim(0, f.D, f.W, f.D, 12, fr(f.W)); d.dim(f.W, f.D, f.W, 0, 12, fr(f.D)) } } if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, v === 1 ? 'cote' : 'haut', o); return d;
 }
 
 // ---------- débit ----------
@@ -280,5 +291,6 @@ function hardware(Bs) {
   const s = { ch: 0, taq: 0, poi: 0, pieds: 0, verin: 0, coul: {}, tr: [], rail: [] };
   for (const { B: { hw: h }, q } of Bs) { s.ch += h.ch * q; s.taq += h.taq * q; s.poi += h.poi * q; s.pieds += h.pieds * q; s.verin += h.verin * q; for (const k in h.coul) s.coul[k] = (s.coul[k] || 0) + h.coul[k] * q; for (let i = 0; i < q; i++) { s.tr.push(...h.tringle); h.rail && s.rail.push(h.rail) } }
   const o = []; s.ch && o.push(['Charnières invisibles', s.ch, 'pce']); Object.keys(s.coul).forEach(k => o.push([`Coulisses à sortie totale, ${k} mm`, s.coul[k], 'paire'])); s.taq && o.push(['Taquets d’étagère', s.taq, 'pce']); s.poi && o.push(['Poignées ou boutons', s.poi, 'pce']); s.verin && o.push(['Compas ou vérins d’abattant', s.verin, 'pce']); s.pieds && o.push(['Pieds', s.pieds, 'pce']);
+  let led = 0; const V = {}; for (const { B, q } of Bs) { for (const p of B.parts) for (const c of p.ref?.cuts?.length ? Asm.all(p.ref) : []) if (c.u === 'led') led += (c.fl ? Asm.bake(p.ref, c) : c).w * q; for (const e of B.vp || []) { const k = e.t === 'pat' ? `Patins de ${fr(e.h)} mm` : e.t === 'equ' ? `Vérins ${e.d} avec équerre à visser, réglés à ${fr(e.h)} mm` : `Pieds réglables ${e.d}, réglés à ${fr(e.h)} mm`; V[k] = (V[k] || 0) + q; if (e.t === 'ins') V[`Inserts à visser ${e.d}`] = (V[`Inserts à visser ${e.d}`] || 0) + q } } for (const k in V) o.push([k, V[k], 'pce']); if (led) o.push(['Profilé et ruban LED pour rainure', Math.ceil(led / 100) / 10, 'm']);
   const g = {}; s.tr.forEach(v => g[v] = (g[v] || 0) + 1); for (const k in g) o.push([`Tringle de penderie, ${fr(k)} mm`, g[k], 'pce']); s.rail.forEach(v => o.push([`Rails haut et bas, ${fr(v)} mm`, 1, 'jeu'])); return o.concat(Jt.hw(Bs), solids(cutList(Bs)));
 }

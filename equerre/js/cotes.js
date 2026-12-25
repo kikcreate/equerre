@@ -40,13 +40,19 @@ const Cotes = (() => {
     if (!h) return toast('Touchez un meuble, un objet, un mur ou le sol.'); const it = h.it && V.room.it.find(q => q.id === h.it); if (it) { const s = itSize(it, V), q = rotP(h.p[0] - it.x, h.p[2] - it.y, -(it.r || 0), [0, 0]); return put({ i: it.id, u: [clamp(q[0] / s[0], -.5, .5), clamp((h.p[1] - (it.e || 0)) / s[2], 0, 1), clamp(q[1] / s[1], -.5, .5)] }, 1) } put({ p: h.p.map(v => Math.round(v)) }, 1);
   }
   // ---------- 3D ----------
-  function paint3(g, W, H, P0, k = 1) {
-    lab3 = []; if (!P0 || Ty.off(P0.room, 'cot')) return; const P = Ph.P(P0), r = P.room, pj = p => V3.room3.projW(p, W, H), boxes = []; g.save(); g.font = `600 ${14 * k}px Barlow, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const line = (A, B, t, o = {}) => {
+  // trait de cote avec sa valeur ; sert aussi aux meubles
+  function pen(g, W, H, k = 1) {
+    const pj = p => V3.room3.projW(p, W, H), boxes = [];
+    return (A, B, t, o = {}) => {
       const a = pj(A), b = pj(B); if (!a || !b) return; const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < (o.min ?? 26) * k) return; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; let n = [-u[1], u[0]]; const m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (o.from) { const c = pj(o.from); if (c && (m0[0] - c[0]) * n[0] + (m0[1] - c[1]) * n[1] < 0) n = n.map(v => -v) } const f = (o.off || 0) * k, p = [a[0] + n[0] * f, a[1] + n[1] * f], q = [b[0] + n[0] * f, b[1] + n[1] * f], w = g.measureText(t).width + 12 * k, x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, R = { x: x - w / 2, y: y - 10 * k, w, h: 20 * k };
       if (x < 0 || y < 0 || x > W || y > H) return; if (!o.force && boxes.some(z => z.x < R.x + R.w && z.x + z.w > R.x && z.y < R.y + R.h && z.y + z.h > R.y)) return; boxes.push(R); g.strokeStyle = '#ffffffd0'; g.lineWidth = 4 * k; const path = () => { g.beginPath(); g.moveTo(...p); g.lineTo(...q); for (const e of [p, q]) { g.moveTo(e[0] - (n[0] + u[0]) * 5 * k, e[1] - (n[1] + u[1]) * 5 * k); g.lineTo(e[0] + (n[0] + u[0]) * 5 * k, e[1] + (n[1] + u[1]) * 5 * k) } g.stroke() }; path(); g.strokeStyle = o.sel ? '#1f6fe0' : '#c4301c'; g.lineWidth = (o.sel ? 2.6 : 1.5) * k; path();
       if (o.to) { const z = pj(o.to); if (z && Math.hypot(z[0] - b[0], z[1] - b[1]) > 4) { g.setLineDash([4 * k, 3 * k]); g.lineWidth = k; g.beginPath(); g.moveTo(...b); g.lineTo(...z); g.stroke(); g.setLineDash([]) } } g.fillStyle = '#fff'; g.fillRect(R.x, R.y, R.w, R.h); g.fillStyle = o.sel ? '#1f6fe0' : '#c4301c'; g.fillText(t, x, y + k); return R;
     };
+  }
+  function paint3(g, W, H, P0, k = 1) {
+    lab3 = []; if (!P0 || Ty.off(P0.room, 'cot')) return; const P = Ph.P(P0), r = P.room, pj = p => V3.room3.projW(p, W, H); g.save(); g.font = `600 ${14 * k}px Barlow, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const line = pen(g, W, H, k);
+
     if (on(r, 'd3', 'u')) for (const { c, s } of list(P)) { const R = line(s.A, s.E, mm(s.v), { min: 8, force: 1, to: c.m === 'd' ? null : s.B, sel: Plan.sel?.k === 'ct' && Plan.sel.id === c.id }); if (R) lab3.push({ ...R, id: c.id }) }
     const ey = V3.room3.eye(); if (on(r, 'd3', 'p')) { let best = null; for (const w of walls(r)) { const f = (ey[0] - w.a[0]) * w.n[0] + (ey[2] - w.a[1]) * w.n[1] > 0; line([w.a[0], 0, w.a[1]], [w.b[0], 0, w.b[1]], fr(w.l), { force: 1 }); if (!f) continue; for (const p of [w.a, w.b]) { const q = pj([p[0], r.h / 2, p[1]]); if (q && (!best || q[0] < best.x)) best = { x: q[0], p } } for (const q of r.op) if (q.w === w.i) { const at = (s, z) => [w.a[0] + w.u[0] * s, z, w.a[1] + w.u[1] * s], a = q.p - q.l / 2, b = q.p + q.l / 2, t = (q.s || 0) + q.h; line(at(a, t), at(b, t), fr(q.l)); line(at(b, q.s || 0), at(b, t), fr(q.h)) } } if (best) line([best.p[0], 0, best.p[1]], [best.p[0], r.h, best.p[1]], fr(r.h), { force: 1 }) }
     if (on(r, 'd3', 'm')) { const L = r.it.map(it => ({ it, s: itSize(it, P) })).filter(q => q.s && Math.max(...q.s.slice(0, 3)) >= 200 && q.it.id !== (Plan.sel?.k === 'it' && k === 1 ? Plan.sel.id : '')).map(q => ({ ...q, d: Math.hypot(q.it.x - ey[0], (q.it.e || 0) + q.s[2] / 2 - ey[1], q.it.y - ey[2]) })).sort((a, b) => a.d - b.d); for (const { it, s } of L) { const at = (x, y, z) => { const p = rotP(x * s[0] / 2, z * s[1] / 2, it.r || 0, [it.x, it.y]); return [p[0], (it.e || 0) + y * s[2], p[1]] }, c = at(0, .5, 0), D = p => Math.hypot(p[0] - ey[0], p[1] - ey[1], p[2] - ey[2]), ne = (A, B) => D(A) < D(B) ? 1 : 0, z = D(at(0, .5, 1)) < D(at(0, .5, -1)) ? 1 : -1, x = D(at(1, .5, 0)) < D(at(-1, .5, 0)) ? 1 : -1; line(at(-1, 0, z), at(1, 0, z), fr(s[0]), { from: c, off: 9 }); line(at(x, 0, -1), at(x, 0, 1), fr(s[1]), { from: c, off: 9 }); if (s[2] > 40) line(at(x, 0, -z), at(x, 1, -z), fr(s[2]), { from: c, off: 9 }) } }
@@ -73,5 +79,5 @@ const Cotes = (() => {
   const del = id => { edit(() => { P.room.ct = P.room.ct.filter(q => q.id !== id); if (!P.room.ct.length) delete P.room.ct; Plan.sel = null }); lost('Cote supprimée') };
   // retire les cotes accrochées à un élément supprimé
   const tidy = P => { const r = P.room; if (!r.ct) return; const I = new Set([...r.it, ...r.op].map(q => q.id)); r.ct = r.ct.filter(c => [c.a, c.b].every(a => (!a.i || I.has(a.i)) && (!a.o || I.has(a.o)) && (a.c === undefined || a.c < r.pts.length) && (a.w === undefined || a.w < r.pts.length))); if (!r.ct.length) delete r.ct };
-  return { on: (d, k) => on(P.room, d, k), get tool() { return !!tool }, draw2, paint3, marks2, marks3, tap2, tap3, hit2, hit3, drag2, box, start, stop, form, set, del, tidy, pos, seg: seg_, _anch: anchors };
+  return { pen, on: (d, k) => on(P.room, d, k), get tool() { return !!tool }, draw2, paint3, marks2, marks3, tap2, tap3, hit2, hit3, drag2, box, start, stop, form, set, del, tidy, pos, seg: seg_, _anch: anchors };
 })();

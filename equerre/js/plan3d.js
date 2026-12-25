@@ -46,7 +46,7 @@ const P3 = (() => {
   function move(e) {
     const g = G, l = T.loc(e), it = item(); if (!g || g.q || !it) return; if (!g.m) { if (Math.hypot(l[0] - g.l[0], l[1] - g.l[1]) < 6) return; begin(); g.m = 1; g.ride = Plan.riders(it.id) }
     const h = g.h, vk = 1 / T.mm(at(it, 0, g.s[2] / 2, 0)); let mk = 0;
-    if (g.mv) { const p = plane(e, g.p, g.n); if (!p) return; const b = bb(P.room.pts); it.x = clamp(g.c[0] + p[0] - g.p0[0], b.x0 - 1500, b.x1 + 1500); it.y = clamp(g.c[1] + p[2] - g.p0[2], b.y0 - 1500, b.y1 + 1500); Plan.snap(it, vk); const F = freeD(it, P); hud(F.length ? 'Distance aux murs : ' + F.map(q => fr(q.b)).join(', ') + ' mm' : '') }
+    if (g.mv) { const p = plane(e, g.p, g.n); if (!p) return; const b = bb(P.room.pts); it.x = clamp(g.c[0] + p[0] - g.p0[0], b.x0 - 1500, b.x1 + 1500); it.y = clamp(g.c[1] + p[2] - g.p0[2], b.y0 - 1500, b.y1 + 1500); const tx = Pose.glide(it, P, vk, g.gl ||= { p: [...g.c] }), F = freeD(it, P); hud((tx ? tx + (F.length ? '. ' : '') : '') + (F.length ? 'Distance aux murs : ' + F.map(q => fr(q.b)).join(', ') + ' mm' : '')) }
     else if (h.t === 'rot') { const p = plane(e, [it.x, g.e, it.y], [0, 1, 0]); if (!p) return; let a = Math.atan2(-(p[0] - it.x), p[2] - it.y) * 180 / Math.PI; const n = Math.round(a / 15) * 15; if (Math.abs(a - n) < 5) a = n; it.r = (Math.round(a) + 360) % 360; hud(`${fr(it.r)}°`) }
     else { const k = along(e, h.p, h.a); if (k === null || g.k0 === null) return; const d = k - g.k0;
       if (h.t === 'e') { it.e = clamp(Math.round((g.e + d) / 10) * 10, 0, Math.max(0, P.room.h - g.s[2])); if (it.e < 12 / vk) it.e = 0; hud(`À ${fr(it.e)} mm du sol`) }
