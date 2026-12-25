@@ -77,7 +77,7 @@ const EDC = {
 };
 const CUTH = { chant: 'Touchez les bords dont l’arête doit être arrondie', sel: 'Touchez une découpe pour la modifier', angle: 'Touchez un angle, ou tirez son point vers l’intérieur', arc: 'Touchez un bord, ou tirez son point pour le creuser', courbe: 'Tracez la courbe d’un bord à l’autre', rain: 'Tracez la rainure, ou touchez pour la faire d’un bord à l’autre' };
 function setCut(k) {
-  const f = F0(); if (!f) return; if (k && !cutOn && isA(f)) f.parts.forEach(p => Asm.orient(p)); const was = !!cutOn; cutOn = k; Pile.clear(); if (!k) cutId = null; else { mateA = null; stretchOn = false; { const L = El.many(f); if (L.length) El.setM(f, []) } multiA = false; traceOn = false; V3.ex = 0; if (isA(f) && selA.length > 1) selA = [] }
+  const f = F0(); if (!f) return; if (k) Fil.stop(); if (k && !cutOn && isA(f)) f.parts.forEach(p => Asm.orient(p)); const was = !!cutOn; cutOn = k; Pile.clear(); if (!k) cutId = null; else { mateA = null; stretchOn = false; { const L = El.many(f); if (L.length) El.setM(f, []) } multiA = false; traceOn = false; V3.ex = 0; if (isA(f) && selA.length > 1) selA = [] }
   if (was !== !!k) drawM(); else cRef(); setHud(!k || cutId ? '' : cSel() ? CUTH[k] || 'Dessinez la découpe sur la pièce choisie' : 'Touchez d’abord la pièce à découper'); if (k && !was && mv === '3d' && cSel()) setTimeout(() => cutOn && mv === '3d' && V3.face(cSel(), k === 'angle' || k === 'arc' || k === 'chant'), 80); if (!k && was) V3.back();
 }
 // ---------- panneau de réglages ----------

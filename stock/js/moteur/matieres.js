@@ -1,5 +1,5 @@
 // Extrait de catalog.js d'Équerre par maj-moteur.sh : matières ajoutées au catalogue
-const MOTEUR = 11;
+const MOTEUR = 12;
 Object.assign(MATS, {
   cachem: { n: 'Mélaminé cachemire', c: '#d8cbbb', g: 0 }, chgris: { n: 'Chêne gris plaqué', c: '#a99a86', g: 1 }, frene: { n: 'Frêne plaqué', c: '#e0cba6', g: 1 }, merisier: { n: 'Merisier plaqué', c: '#b06f45', g: 1 }, teck: { n: 'Teck', c: '#a8733f', g: 1 },
   mdfbc: { n: 'MDF laqué blanc', c: '#fafaf8', g: 0 }, mdfgr: { n: 'MDF laqué gris', c: '#8b9296', g: 0 }, mdfno: { n: 'MDF laqué noir', c: '#1f2022', g: 0 }, mdfro: { n: 'MDF laqué rose poudré', c: '#d9b0a6', g: 0 }, mdfmo: { n: 'MDF laqué moutarde', c: '#cf9d38', g: 0 }, mdfsa: { n: 'MDF laqué vert sapin', c: '#2f5144', g: 0 }, beton: { n: 'Stratifié béton', c: '#a3a19c', g: 0 }, marbre: { n: 'Stratifié marbre blanc', c: '#e9e7e3', g: 0 }
@@ -19,14 +19,26 @@ const Ph = (() => {
     const o = [], f = B?.f, add = (x, y, z, L, ax, n) => { if (L > 60) o.push({ x, y, z, L, ax, n }) }, has = k => l.p.includes(k), bas = f && f.kind !== 'libre' && f.base && f.base !== 'sol' ? +f.bh || 0 : 0; if (has('sous')) bas > 30 ? add(W / 2, bas - 8, D - 8, W - 20, 0, [0, -.8, .6]) : add(W / 2, -4, D * .75, W - 40, 0, [0, -1, 0]);
     if (has('dessus')) add(W / 2, H + 4, Math.min(60, D / 3), W - 40, 0, [0, 1, 0]);
     if (has('halo')) { const z = Math.min(20, D / 4); add(W / 2, H + 3, z, W - 40, 0, [0, .75, -.66]); if (!bas || H < 900) add(W / 2, bas ? bas - 4 : -3, z, W - 40, 0, [0, -.75, -.66]); for (const s of [0, 1]) add(s ? W + 3 : -3, (H + bas) / 2, z, H - bas - 40, 1, [s ? .75 : -.75, 0, -.66]) }
-    if (f?.kind === 'caisson' && (has('niches') || has('montants'))) {
+    const sp = (x0, x1, y, z) => { const n = Math.max(1, Math.round((x1 - x0) / 600)); for (let i = 0; i < n; i++) o.push({ x: x0 + (x1 - x0) * (i + .5) / n, y, z, L: 0, ax: 0, n: [0, -1, 0], sp: 1 }) }; if (has('sps')) sp(20, W - 20, bas > 30 ? bas - 3 : -3, D * .6);
+    if (f?.kind === 'caisson' && (has('niches') || has('montants') || has('spn'))) {
       let C = B.cells.filter(c => c.leaf && !['tiroirs', 'app', 'libre'].includes(c.node.c)); const op = C.filter(c => !c.cov && !c.node.f); if (op.length) C = op; const sl = slopes(f); for (const c of C) {
-        const y1 = Math.min(c.y1, ceilY(sl, c.x0), ceilY(sl, c.x1)), w = c.x1 - c.x0, h = y1 - c.y0; if (h < 80) continue; const n = c.node.c === 'etageres' ? c.node.n || 0 : 0, k = (h - n * f.th) / (n + 1), z = f.D - 45; if (has('niches') && k > 60) for (let i = 0; i <= n; i++) add((c.x0 + c.x1) / 2, c.y0 + (i + 1) * k + i * f.th - 4, z, w - 16, 0, [0, -.8, -.6]);
+        const y1 = Math.min(c.y1, ceilY(sl, c.x0), ceilY(sl, c.x1)), w = c.x1 - c.x0, h = y1 - c.y0; if (h < 80) continue; if (has('spn')) sp(c.x0, c.x1, y1 - 3, f.D * .55); const n = c.node.c === 'etageres' ? c.node.n || 0 : 0, k = (h - n * f.th) / (n + 1), z = f.D - 45; if (has('niches') && k > 60) for (let i = 0; i <= n; i++) add((c.x0 + c.x1) / 2, c.y0 + (i + 1) * k + i * f.th - 4, z, w - 16, 0, [0, -.8, -.6]);
         if (has('montants')) for (const s of [0, 1]) add(s ? c.x1 - 4 : c.x0 + 4, c.y0 + h / 2, z, h - 16, 1, [s ? -.8 : .8, 0, -.6]);
       }
     } else if (has('montants')) for (const s of [0, 1]) add(s ? W + 3 : -3, H / 2, D - 20, H - 40, 1, [s ? .8 : -.8, 0, .6]);
     return o;
   }
-  const hw = Bs => { let m = 0, n = 0; for (const { f, B, q } of Bs) if (f.led?.p?.length) { const l = strips(f.led, f.W, f.H, f.D, B).reduce((a, s) => a + s.L, 0); if (l > 0) { m += l * q; n += q } } return m ? [['Ruban LED', m / 1000, 'm'], ['Alimentation et interrupteur LED', n, 'jeu']] : [] };
+  function lamps(f, B) {
+    const o = []; if (!f.eli?.length) return o; const Z = zones(f, B); for (const q of f.eli) {
+      const r = Z.find(z => z.id === q.p)?.r; if (!r) continue; const b = bb(r.p), lo = [b.x0, b.y0, -r.t / 2], hi = [b.x1, b.y1, r.t / 2], M = Asm.mat(r.r), S = lo.map((v, i) => hi[i] - v), i = q.s >> 1, sg = q.s % 2 ? 1 : -1, w = [0, 1, 2].filter(j => j !== i), a = (S[w[0]] >= S[w[1]] ? 0 : 1) ^ (q.v ? 1 : 0), u = w[a], v = w[1 - a], col = j => M.map(r => r[j]), V = col(v), up = V[2] * 1.01 + V[1] + V[0] * .1 > 0 ? 1 : -1, m = Math.min(+q.m >= 0 ? +q.m : 20, S[u] / 2 - 5), L = S[u] - 2 * m;
+      const at = t => { const p = [0, 0, 0]; p[i] = sg > 0 ? hi[i] : lo[i]; p[u] = lo[u] + m + L * t; p[v] = q.d >= 0 && q.d !== null ? clamp(up > 0 ? hi[v] - q.d : lo[v] + +q.d, lo[v], hi[v]) : (lo[v] + hi[v]) / 2; return Asm.add(r.c, Asm.ap(M, p)) }, e = { id: q.id, u: col(u), n: col(i).map(x => x * sg), v: V.map(x => x * up), t: q.t || 'c', i: q.i || 2 };
+      if (q.k === 's') { const n = q.n > 0 ? +q.n : Math.max(1, Math.round(L / 600)); for (let j = 0; j < n; j++) o.push({ ...e, sp: 1, L: 0, P: at((j + .5) / n) }) } else if (L > 20) o.push({ ...e, L, P: at(.5) });
+    } return o;
+  }
+  function wires(f, B) {
+    if (!f.fil?.l?.length) return []; const Z = zones(f, B); return f.fil.l.map(w => { const P = w.pts.map(q => { const r = Z.find(z => z.id === q.p)?.r; if (!r) return q.a; const b = bb(r.p), lo = [b.x0, b.y0, -r.t / 2], hi = [b.x1, b.y1, r.t / 2]; return Asm.add(r.c, Asm.ap(Asm.mat(r.r), q.u.map((v, i) => lo[i] + (hi[i] - lo[i]) * v))) }); return { id: w.id, b: w.b, P, L: P.reduce((s, p, i) => i ? s + Math.hypot(...p.map((v, j) => v - P[i - 1][j])) : 0, 0) } });
+  }
+  function zones(f, B) { if (f.kind === 'libre') return f.parts.map(r => ({ id: r.id, r })); const N = {}; return B.parts.filter(p => !p.deco && p.k).map(p => { const id = p.k + '#' + (N[p.k] = (N[p.k] ?? -1) + 1); return { id, r: p.ref || Asm.fromB(p, id) } }) }
+  const hw = Bs => { let m = 0, n = 0, s = 0, w = 0; for (const { f, B, q } of Bs) { const A = [...(f.led?.p?.length ? strips(f.led, f.W, f.H, f.D, B) : []), ...lamps(f, B)], l = A.reduce((a, s) => a + s.L, 0), k = A.filter(s => s.sp).length; if (l > 0 || k) { m += l * q; s += k * q; n += q } w += wires(f, B).reduce((a, x) => a + x.L, 0) * q } return [...(m ? [['Ruban LED', m / 1000, 'm']] : []), ...(s ? [['Spots LED à encastrer', s, 'pce']] : []), ...(n ? [['Alimentation et interrupteur LED', n, 'jeu']] : []), ...(w ? [['Câble pour LED, 2 fils', w / 1000, 'm']] : [])] };
   const h0 = Jt.hw; Jt.hw = Bs => [...h0(Bs), ...hw(Bs)];
 })();

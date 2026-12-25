@@ -96,7 +96,7 @@ const El = (() => {
   let S = null; const undo = () => hist(H.u, H.r);
   function grab(f) {
     { const L = many(f); if (L.length) return grabM(f, L) }
-    const C = cur_(f); if (!C || Lk.of(f, C.k)) return null; const c = C.bx.map(q => (q[0] + q[1]) / 2), H = C.faces.filter(i => i !== 4 || f.kind === 'table' || C.t === 'x').map(i => { const p = [...c]; p[i >> 1] = C.bx[i >> 1][i % 2]; if (C.mv !== null && C.mv >= 0 && i === 5) p[C.th === 0 ? 1 : 0] = C.bx[C.th === 0 ? 1 : 0][0] * .35 + C.bx[C.th === 0 ? 1 : 0][1] * .65; return { i, ax: i >> 1, p } }); if (C.t === 't') H.push({ i: 'h', ax: 1, p: [c[0], C.bx[1][1], C.bx[2][1]] });
+    const C = cur_(f); if (!C || Lk.of(f, C.k)) return null; const c = C.bx.map(q => (q[0] + q[1]) / 2), H = C.faces.map(i => { const p = [...c]; p[i >> 1] = C.bx[i >> 1][i % 2]; if (C.mv !== null && C.mv >= 0 && i === 5) p[C.th === 0 ? 1 : 0] = C.bx[C.th === 0 ? 1 : 0][0] * .35 + C.bx[C.th === 0 ? 1 : 0][1] * .65; return { i, ax: i >> 1, p } }); if (C.t === 't') H.push({ i: 'h', ax: 1, p: [c[0], C.bx[1][1], C.bx[2][1]] });
     if (C.mv !== null) { const p = [c[0], c[1], C.bx[2][1]]; if (C.mv >= 0 && C.faces.includes(5)) p[C.th === 0 ? 1 : 0] = C.bx[C.th === 0 ? 1 : 0][0] * .65 + C.bx[C.th === 0 ? 1 : 0][1] * .35; H.push({ i: 'mv', ax: C.mv, p }) } if (!H.length) return null; const now = () => cur_(F0());
     return { el: 1, p: () => H.map(h => h.p), ax: j => H[j].ax, col: j => H[j].i === 'mv' ? '#c4301c' : '#1d4f91', v: () => H.map(() => 0), start() { begin(); S = { f0: clone(f), x: {} } },
       set(j, v, d) {

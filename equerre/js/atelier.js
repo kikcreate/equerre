@@ -109,7 +109,7 @@ const Cf = (() => {
   function dots(f, B, pr, e) { const K = selK(f), o = []; for (const a of anch(f, B, tool.a ? null : K)) { const q = pr(pos(f, B, a)); if (q && !o.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < e)) o.push(q) } return o }
   // ----- pose : un bord donne sa longueur, deux points donnent leur écart -----
   const msg = () => setHud(!tool ? '' : tool.a ? 'Touchez l’autre angle, ou un autre bord' : 'Touchez un bord pour sa longueur, ou deux angles pour leur écart');
-  const redraw = () => mv === '3d' ? V3.req() : drawE(F0(), Bcache(F0()), !!msvgV), stop = () => { if (!tool) return; tool = null; setHud(''); drawM() }, start = () => { if (mv === 'plat') mv = '3d'; if (cutOn) setCut(''); sel = null; fxOn = false; tool = { a: null }; msg(); drawM() };
+  const redraw = () => mv === '3d' ? V3.req() : drawE(F0(), Bcache(F0()), !!msvgV), stop = () => { if (!tool) return; tool = null; setHud(''); drawM() }, start = () => { Fil.stop(); if (mv === 'plat') mv = '3d'; if (cutOn) setCut(''); sel = null; fxOn = false; tool = { a: null }; msg(); drawM() };
   function save(f, c) { sel = c.id; openD.cotf = true; edit(() => { (f.ct ||= []).push(c); if (f.cv?.u === 0) delete f.cv.u }); msg() }
   function put(h) {
     const f = F0(), B = Bcache(f); if (!h) return toast('Touchez plus près d’un bord ou d’un angle.');
