@@ -1,21 +1,34 @@
 // Outils de découpe en plus : angles à arrondir, bords courbes, courbes libres, rainures, symétries
-CUTS.angle = ['Angle', 'M4 20V11a7 7 0 017-7h9M4 4h.01']; delete CUTS.oblong; CUTS.arc = ['Bord courbe', 'M4 6v14h16V6c-4 7-12 7-16 0z']; CUTS.courbe = ['Courbe', 'M3 16c4-12 8 4 11-4 2-5 4-6 7-7']; CUTS.rain = ['Rainure', 'M4 5h16v14H4zM4 10.5h16M4 13.5h16'];
+CUTS.angle = ['Angle', 'M4 20V11a7 7 0 017-7h9M4 4h.01']; delete CUTS.oblong; CUTS.arc = ['Bord courbe', 'M4 6v14h16V6c-4 7-12 7-16 0z']; CUTS.courbe = ['Courbe', 'M3 16c4-12 8 4 11-4 2-5 4-6 7-7']; CUTS.chant = ['Arêtes', 'M4 20V10a5 5 0 015-5h11M4 20h16V5M9 20v-9h11']; CUTS.rain = ['Rainure', 'M4 5h16v14H4zM4 10.5h16M4 13.5h16'];
 for (const k in CUTS) IC['ct_' + k] = CUTS[k][1]; IC.sym = 'M12 3v18M9 7l-5 5 5 5zM15 7l5 5-5 5z'; IC.seule = 'M5 5h14v14H5z';
 // rainures courantes : usage, nom, largeur, profondeur. Le profilé LED change d'une marque à l'autre : la cote se corrige à côté.
 const RAINS = [['led', 'Profilé LED encastré', 17, 7], ['led', 'Profilé LED profond', 17, 15], ['led', 'Ruban LED seul', 10, 3], ['cable', 'Un câble', 10, 10], ['cable', 'Plusieurs câbles', 25, 12], ['autre', 'Rainure libre', 8, 8]];
-Object.assign(cutO, { f: 1, r: 30, sy: 0, gi: 0, gw: 17, gd: 7, v: 1, vf: 0 });
-{ const o = {}; for (const k of ['sel', 'rect', 'rond', 'angle', 'arc', 'courbe', 'forme', 'rain', 'scie']) { o[k] = CUTS[k]; delete CUTS[k] } Object.assign(CUTS, o) }
+Object.assign(cutO, { f: 1, r: 30, sy: 0, gi: 0, gw: 17, gd: 7, v: 1, vf: 0, cr: 3, cf: 1, ch: 1 });
+{ const o = {}; for (const k of ['sel', 'rect', 'rond', 'angle', 'chant', 'arc', 'courbe', 'forme', 'rain', 'scie']) { o[k] = CUTS[k]; delete CUTS[k] } Object.assign(CUTS, o) }
 const CX = (() => {
   const hyp = Math.hypot, R3 = v => Math.round(v * 1000) / 1000, rr = v => !guideOn ? r1(v) : v < 20 ? Math.round(v) : Math.round(v / 5) * 5, sub = (a, b) => [a[0] - b[0], a[1] - b[1]], T = (p, c, g = []) => ({ c, g: g.map(q => q?.g).filter(Boolean), t: Asm.cutText(p, c) });
-  const sy = () => cutO.sy ? { sy: cutO.sy } : {}, isF = c => c.k === 'angle' && c.w === c.h || c.k === 'coin';
+  const sy = () => cutO.sy ? { sy: cutO.sy } : {}, isF = c => c.k === 'angle' && c.w === c.h || c.k === 'coin', isH = c => c.k === 'chant';
   // ----- angles : un point par coin, à tirer ou à toucher -----
   // demi-angle, bissectrice et sommet d'un angle déjà travaillé ou encore vif
   function geoC(p, c) { const b = bb(p.p), g = c.k === 'coin' ? c.g : [[-c.q[0], 0], [0, -c.q[1]]], V = c.k === 'coin' ? [c.x, c.y] : [c.q[0] > 0 ? b.x1 : b.x0, c.q[1] > 0 ? b.y1 : b.y0], m = [g[0][0] + g[1][0], g[0][1] + g[1][1]], l = hyp(...m) || 1; return { V, m: m.map(v => v / l), h: Math.acos(clamp(g[0][0] * g[1][0] + g[0][1] * g[1][1], -1, 1)) / 2 } }
   const kC = (f, h) => f === 1 ? 1 / Math.sin(h) - 1 : f === 2 ? 1 : Math.cos(h);     // distance du sommet au milieu de la coupe, pour un retrait de 1
   const midC = (p, c) => { const G = geoC(p, c), d = c.w * kC(c.f, G.h); return [G.V[0] + G.m[0] * d, G.V[1] + G.m[1] * d] };
   const maxC = q => q.m * (cutO.f === 1 ? Math.tan(q.th / 2) : 1);
-  function mkC(p, q, r) { const b = bb(p.p), E = .06, X = Math.abs(q.x - b.x1) < E ? 1 : Math.abs(q.x - b.x0) < E ? -1 : 0, Y = Math.abs(q.y - b.y1) < E ? 1 : Math.abs(q.y - b.y0) < E ? -1 : 0, dr = q.g.every(g => Math.min(Math.abs(g[0]), Math.abs(g[1])) < .001), w = r1(clamp(r, 1, maxC(q))), o = { id: uid(), d: cutO.d || 0, s: 1, f: cutO.f, w, ...sy() }; return X && Y && dr ? { ...o, k: 'angle', q: [X, Y], h: w } : { ...o, k: 'coin', x: R3(q.x), y: R3(q.y), g: q.g.map(g => g.map(R3)) } }
+  function mkC(p, q, r) { const b = bb(p.p), E = .06, X = Math.abs(q.x - b.x1) < E ? 1 : Math.abs(q.x - b.x0) < E ? -1 : 0, Y = Math.abs(q.y - b.y1) < E ? 1 : Math.abs(q.y - b.y0) < E ? -1 : 0, dr = q.g.every(g => Math.min(Math.abs(g[0]), Math.abs(g[1])) < .001), w = r1(clamp(r, 1, maxC(q))), o = { id: uid(), d: cutO.d || 0, s: 1, f: cutO.f, w, ...sy() }; if (q.in) Object.assign(o, { in: 1, d: q.d || 0, s: q.s || 1 }); return !q.in && X && Y && dr ? { ...o, k: 'angle', q: [X, Y], h: w } : { ...o, k: 'coin', x: R3(q.x), y: R3(q.y), g: q.g.map(g => g.map(R3)) } }
   const pullC = (p, c, x) => { const G = geoC(p, c), d = sub(x, G.V); return Math.max(1, rr((d[0] * G.m[0] + d[1] * G.m[1]) / kC(c.f, G.h))) };
+  // ----- arêtes des champs -----
+  // faces d'une pièce, nommées comme on les voit dans le meuble : [face A, face B]
+  function faceN(p) { const m = Asm.mat(p.r), n = [m[0][2], m[1][2], m[2][2]], i = [0, 1, 2].sort((a, b) => Math.abs(n[b]) - Math.abs(n[a]))[0], L = [['À droite', 'À gauche'], ['Dessus', 'Dessous'], ['Devant', 'Derrière']][i]; return Math.abs(n[i]) < .8 ? ['Face A', 'Face B'] : n[i] > 0 ? L : [L[1], L[0]] }
+  const upS = p => ['Dessus', 'Devant', 'À droite', 'Face A'].includes(faceN(p)[0]) ? 1 : -1, faO = p => cutO.ch === 3 ? { s: 1, bf: 1 } : { s: cutO.ch === 1 ? upS(p) : -upS(p) }, rec = r => ({ a: r.a.map(R3), b: r.b.map(R3), m: r.m.map(R3), n: r.n.map(R3) });
+  const maxH = (p, c) => { const [w, h] = Asm.dims(p); return Math.max(.5, r1(Math.min(c.bf ? p.t / 2 : p.t, Math.min(w, h) / 2 - 1))) };
+  const putH = (p, L, id) => edit(() => { cPick(p.id); cutId = id && L.some(c => c.id === id) ? { pid: p.id, id } : null; cPut(p, L) });
+  function tapH(p, r) {                                                            // touche un bord : ses arêtes sont travaillées, ou redeviennent vives
+    const L = clone(p.cuts || []), own = L.find(c => isH(c) && Asm.chR(p, c).some(q => Asm.runD(r.m, q) < .5 && q.n[0] * r.n[0] + q.n[1] * r.n[1] > .7));
+    if (own) { if (own.to) { own.E = Asm.chR(p, own).map(rec); delete own.to } own.E = own.E.filter(e => !Asm.sameR(r, e)); if (!Asm.chR({ ...p, cuts: L }, own).length) own.E = []; const M = L.filter(c => c !== own || own.E.length); putH(p, M, own.id); return toast('Ce bord redevient vif.', 2500) }
+    const k = faO(p), f = cutO.cf, w = Math.min(cutO.cr, maxH(p, k)); let c = L.find(c => isH(c) && !c.to && !c.sy && c.f === f && c.w === w && c.s === k.s && !!c.bf === !!k.bf); if (c) c.E.push(rec(r)); else L.push(c = { id: uid(), k: 'chant', f, w, ...k, E: [rec(r)] }); putH(p, L, c.id);
+  }
+  const allH = p => { const L = clone(p.cuts || []).filter(c => !isH(c)), k = faO(p), c = { id: uid(), k: 'chant', f: cutO.cf, w: Math.min(cutO.cr, maxH(p, k)), ...k, to: 1 }; putH(p, [...L, c], c.id) };
+  const runsH = p => Asm.allRuns(p).filter(r => r.l > 6), nearH = (p, x) => runsH(p).map(r => [Asm.runD(x, r), r]).sort((a, b) => a[0] - b[0])[0]?.[1];
   // ----- bords courbes -----
   function geoA(p, c) { const b = bb(p.p), v = c.e % 2, F = v ? b.y1 - b.y0 : b.x1 - b.x0, H = v ? b.x1 - b.x0 : b.y1 - b.y0, m = v ? (b.y0 + b.y1) / 2 : (b.x0 + b.x1) / 2, o = m + (+c.o || 0), l = (c.w > 0 ? c.w : F) / 2; return { F, H, m, o, l, pt: (t, d) => c.e === 0 ? [o + t, b.y0 + d] : c.e === 2 ? [o + t, b.y1 - d] : c.e === 1 ? [b.x1 - d, o + t] : [b.x0 + d, o + t], inv: q => c.e === 0 ? [q[0] - o, q[1] - b.y0] : c.e === 2 ? [q[0] - o, b.y1 - q[1]] : c.e === 1 ? [q[1] - o, b.x1 - q[0]] : [q[1] - o, q[0] - b.x0] } }
   const mkA = (p, e, d) => { const c = { id: uid(), k: 'arc', e, w: 0, b: 1, v: cutO.v, d: cutO.d || 0, s: 1, ...sy() }, G = geoA(p, c); if (d < 0 && c.v === 1) c.v = -1; c.b = clamp(rr(Math.abs(d)), 1, G.H - 5); return c };
@@ -24,6 +37,7 @@ const CX = (() => {
   function dots(p) {
     if (!p || p.cyl) return []; const o = [];
     if (cutOn === 'angle') { for (const c of p.cuts || []) if (isF(c) && cutId?.id !== c.id) o.push({ q: midC(p, c), c }); for (const q of Asm.corners(p)) { const c0 = mkC(p, q, 1); o.push({ q: [q.x, q.y], mk: x => mkC(p, q, pullC(p, c0, x)), tap: () => mkC(p, q, Math.min(cutO.r, maxC(q) * .98)) }) } }
+    if (cutOn === 'chant') { const O = (p.cuts || []).filter(isH).flatMap(c => Asm.chR(p, c)); for (const r of runsH(p)) o.push({ q: r.m, r, c: O.some(q => Asm.runD(r.m, q) < .5) ? 1 : 0 }) }
     if (cutOn === 'arc') for (const e of [0, 1, 2, 3]) { const c = (p.cuts || []).find(c => c.k === 'arc' && c.e === e), G = geoA(p, { e }), id = c?.id; if (id && cutId?.id === id) continue; o.push(c ? { q: geoA(p, c).pt(topA(p, c), c.b), c } : { q: G.pt(0, 0), mk: x => mkA(p, e, G.inv(x)[1]), tap: () => mkA(p, e, Math.min(G.F / 8, G.H / 3)) }) }
     return o;
   }
@@ -53,16 +67,26 @@ const CX = (() => {
   // ----- branchements -----
   // poignées d'une découpe choisie ; null : pas de poignée à cette place
   function handles(p, c) {
+    if (isH(c)) return [null];
     if (isF(c)) return [null, midC(p, c)]; if (c.k === 'arc') { const G = geoA(p, c), t = topA(p, c); return [null, G.pt(t, c.b), G.pt(t > 0 ? -G.l : G.l, 0)] } if (c.op) return [null, ...Asm.nodes(p, c)]; if (c.nd) { const q = bb(Asm.cutPoly(p, c)); return [[(q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2], ...Asm.nodes(p, c)] }
     if (c.k === 'rect' && (c.u || c.a)) { const E = ends(p, c); return [[(E[0][0] + E[1][0]) / 2, (E[0][1] + E[1][1]) / 2], ...E] }
+  }
+  const sd = (c, s) => c.in ? c : { ...c, s }, topW = (p, c) => { const V = geoC(p, c).V, o = Asm.corners({ ...p, cuts: p.cuts.filter(q => q.id !== c.id) }).find(q => hyp(q.x - V[0], q.y - V[1]) < 1 && !!q.in === !!c.in); return o ? r1(o.m * (c.f === 1 ? Math.tan(o.th / 2) : 1) - .05) : 1e4 };
+  // après un changement de découpe, les angles arrondis et les arêtes suivent les bords déplacés ; ceux qui n'existent plus sont retirés
+  function follow(p, L) {
+    const old = p.cuts || [], b8 = c => bb(Asm.cutPoly(p, c)), C = L.filter(c => ['rect', 'forme', 'rond'].includes(c.k) && !c.op).map(c => [old.find(q => q.id === c.id), c]).filter(([o, c]) => o && JSON.stringify(o) !== JSON.stringify(c)).map(q => q.map(b8));
+    const M = q => { for (const [O, N] of C) if (q[0] > O.x0 - .1 && q[0] < O.x1 + .1 && q[1] > O.y0 - .1 && q[1] < O.y1 + .1) { const g = (v, a, b, c, d) => Math.abs(v - a) < .1 ? R3(c) : Math.abs(v - b) < .1 ? R3(d) : v; return [g(q[0], O.x0, O.x1, N.x0, N.x1), g(q[1], O.y0, O.y1, N.y0, N.y1)] } return q };
+    if (C.length) L = L.map(c => { if (c.k === 'coin') { const [x, y] = M([c.x, c.y]); return { ...c, x, y } } if (c.E) return { ...c, E: c.E.map(e => { const a = M(e.a), b = M(e.b), s = hyp(e.m[0] - (e.a[0] + e.b[0]) / 2, e.m[1] - (e.a[1] + e.b[1]) / 2) < .5; return { ...e, a, b, m: s ? [R3((a[0] + b[0]) / 2), R3((a[1] + b[1]) / 2)] : M(e.m) } }) }; return c });
+    for (const c of L.filter(c => c.in)) { const z = { ...p, cuts: L.filter(q => q !== c) }, o = Asm.corners(z).find(q => q.in && hyp(q.x - c.x, q.y - c.y) < .3); L = o ? L.map(q => q === c ? { ...c, w: Math.max(.5, Math.min(c.w, topW({ ...p, cuts: L }, c))) } : q) : z.cuts } return L;
   }
   // tirer une poignée ou dessiner ; undefined : l'outil d'origine s'en charge
   function draw(h, a, b, thr, D, S) {
     const p = h.q.p, B = bb(p.p);
-    if (D.dot) { const c = D.dot.c ? clone(D.dot.c) : null; if (c) { if (c.k === 'arc') return arcD(p, c, 1, b); const w = pullC(p, c, b); c.w = w; if (c.k === 'angle') c.h = w; D.dc = 1; return T(p, c) } D.c1 ||= uid(); return T(p, { ...D.dot.mk(b), id: D.c1, s: h.s }) }
+    if (cutOn === 'chant') return null; if (D.i !== undefined && isH(D.c0)) return null;
+    if (D.dot) { const c = D.dot.c ? clone(D.dot.c) : null; if (c) { if (c.k === 'arc') return arcD(p, c, 1, b); const w = Math.min(pullC(p, c, b), topW(p, c)); c.w = w; if (c.k === 'angle') c.h = w; D.dc = 1; return T(p, c) } D.c1 ||= uid(); return T(p, sd({ ...D.dot.mk(b), id: D.c1 }, h.s)) }
     if (D.i !== undefined) {
       const c = clone(D.c0); if (D.i === 0) return isF(c) || c.k === 'arc' || c.op ? null : c.nd && undefined;
-      if (isF(c)) { const o = Asm.corners({ ...p, cuts: p.cuts.filter(q => q.id !== c.id) }).find(q => hyp(q.x - geoC(p, c).V[0], q.y - geoC(p, c).V[1]) < 1); c.w = r1(Math.min(pullC(p, c, b), o ? o.m * (c.f === 1 ? Math.tan(o.th / 2) : 1) : 1e4)); if (c.k === 'angle') c.h = c.w; return T(p, c) }
+      if (isF(c)) { c.w = r1(Math.min(pullC(p, c, b), topW(p, c))); if (c.k === 'angle') c.h = c.w; return T(p, c) }
       if (c.k === 'arc') return arcD(p, c, D.i, b);
       if (c.nd) { const X = S(b[0], 0), Y = S(b[1], 1); return T(p, putN(p, c, D.i - 1, [X.v, Y.v]), [X, Y]) }
       if (c.k === 'rect' && (c.u || c.a)) { const E = ends(p, c), o = E[D.i === 1 ? 1 : 0], X = S(b[0], 0), Y = S(b[1], 1); let q = [X.v, Y.v]; if (guideOn && Math.abs(q[1] - o[1]) < Math.abs(q[0] - o[0]) * .14) q[1] = o[1]; else if (guideOn && Math.abs(q[0] - o[0]) < Math.abs(q[1] - o[1]) * .14) q[0] = o[0]; const n = D.i === 1 ? line(p, c, q, o) : line(p, c, o, q); return n && T(p, n, [X, Y]) }
@@ -77,7 +101,8 @@ const CX = (() => {
   // toucher la pièce choisie avec un outil ; vrai si c'est fait
   function tap(h, p) {
     if (cutOn === 'courbe') { toast('Tracez la courbe d’un bord à l’autre de la pièce. Vous pourrez ensuite déplacer ses points.', 5000); return true }
-    if (cutOn === 'angle' || cutOn === 'arc') { const q = h.dot || near(p, h.xy); if (q?.c) { cutId = { pid: p.id, id: q.c.id }; cRef() } else if (q) addCut(p, { ...q.tap(), s: h.s }); else toast('Il n’y a plus d’angle vif sur cette pièce.'); return true }
+    if (cutOn === 'chant') { const r = h.dot?.r || nearH(p, h.xy); if (r) tapH(p, r); return true }
+    if (cutOn === 'angle' || cutOn === 'arc') { const q = h.dot || near(p, h.xy); if (q?.c) { cutId = { pid: p.id, id: q.c.id }; cRef() } else if (q) addCut(p, sd(q.tap(), h.s)); else toast('Il n’y a plus d’angle vif sur cette pièce.'); return true }
     if (cutOn === 'rain') { const v = !wide(p), x = snapC(p, h.xy[0], 0, 12).v, y = snapC(p, h.xy[1], 1, 12).v; addCut(p, mkR(p, h.s, { x, y, w: Asm.dims(p)[v ? 1 : 0], fl: 1, ...(v ? { a: 90 } : {}) })); return true }
   }
   // toucher une poignée : choisit un point de courbe
@@ -86,16 +111,20 @@ const CX = (() => {
   function bar() {                                                                // réglages de l'outil actif
     if (!cutOn) return ''; const I = (k, l, v, z = 5, ph = '') => `<label class="ck rgx">${l}<input class="in" id="cut${k}" inputmode="decimal" value="${String(v || '').replace('.', ',')}" placeholder="${ph}" size="${z}"></label>`, B = (x, t, on, i) => `<button class="b${on ? ' on' : ''}" data-cx="${x}">${i ? ic(i) : ''}${t}</button>`; let h = '';
     if (cutOn === 'angle') h += [[1, 'Arrondi'], [0, 'Coupé droit'], [2, 'Creusé']].map(([f, n]) => B('f' + f, n, cutO.f === f)).join('') + I('r', cutO.f ? 'Rayon' : 'Retrait', cutO.r) + B('all', 'Tous');
+    if (cutOn === 'chant') { const p = partC(cSel()), N = p ? faceN(p) : ['Dessus', 'Dessous'], u = !p || upS(p) > 0; return [[1, 'Arrondi'], [0, 'Chanfrein']].map(([f, n]) => B('hf' + f, n, cutO.cf === f)).join('') + I('c', cutO.cf ? 'Rayon' : 'Retrait', cutO.cr) + [[1, u ? N[0] : N[1]], [2, u ? N[1] : N[0]], [3, 'Les deux']].map(([k, n]) => B('hh' + k, n, cutO.ch === k)).join('') + B('hall', 'Tout le tour') }
     if (cutOn === 'arc') h += [[1, 'Creusé'], [-1, 'Bombé'], [2, 'Vague']].map(([f, n]) => B('v' + f, n, cutO.v === f)).join('');
     if (cutOn === 'rect' || cutOn === 'oblong') h += B('obl', 'Bouts ronds', cutOn === 'oblong');
     if (cutOn === 'courbe' || cutOn === 'forme') h += B('vf', cutO.vf ? 'Angles vifs' : 'Trait lissé', !cutO.vf);
     if (cutOn === 'sel') return h; if (cutOn === 'rain') h += `<label class="ck rgx"><select class="in" id="cutg" aria-label="Type de rainure">${RAINS.map((g, i) => `<option value="${i}"${i === cutO.gi ? ' selected' : ''}>${g[1]}</option>`).join('')}</select></label>` + I('w', 'Largeur', cutO.gw) + I('p', 'Profondeur', cutO.gd);
     else if (cutOn !== 'scie' && cutOn !== 'angle' && cutOn !== 'arc') h += I('d', 'Profondeur', cutO.d, 9, 'traversante'); if (cutOn !== 'scie') h += B('sy', SYN[cutO.sy], cutO.sy, 'sym'); return h;
   }
-  function input(e) { const i = e.target.id, n = num(e.target.value, NaN); if (!/^cut[rwpdg]$/.test(i || '')) return false; if (i === 'cutd') cutO.d = n > 0 ? n : 0; else if (i === 'cutg') { const g = RAINS[cutO.gi = +e.target.value]; [cutO.gw, cutO.gd] = [g[2], g[3]]; barA(F0()) } else if (n > 0) cutO[{ cutr: 'r', cutw: 'gw', cutp: 'gd' }[i]] = n; return true }
+  function input(e) { const i = e.target.id, n = num(e.target.value, NaN); if (!/^cut[rwpdgc]$/.test(i || '')) return false; if (i === 'cutd') cutO.d = n > 0 ? n : 0; else if (i === 'cutg') { const g = RAINS[cutO.gi = +e.target.value]; [cutO.gw, cutO.gd] = [g[2], g[3]]; barA(F0()) } else if (i === 'cutc') { if (n > 0) { cutO.cr = r1(n); setH() } } else if (n > 0) cutO[{ cutr: 'r', cutw: 'gw', cutp: 'gd' }[i]] = n; return true }
+  // l'outil règle aussi les arêtes choisies
+  function setH() { const c = theCut(), p = cutPart(); if (!c || !isH(c)) return; const L = p.cuts.map(q => { if (q !== c) return q; const { bf, ...k } = q, n = { ...k, ...faO(p), f: cutO.cf }; n.w = Math.min(cutO.cr, maxH(p, n)); return n }); putH(p, L, c.id) }
   function click(x) {
+    if (x === 'champ') { openD.cuts = true; return setCut('chant') } if (x === 'hall') { const p = partC(cSel()); return p ? allH(p) : toast('Touchez d’abord la pièce.') } if (/^h[fh]\d/.test(x)) { cutO[x[1] === 'f' ? 'cf' : 'ch'] = +x[2]; setH(); return barA(F0()) }
     const f = F0(), id = cSel(), p = id && partC(id), c = theCut(); if (x === 'obl') { cutId = null; return setCut(cutOn === 'oblong' ? 'rect' : 'oblong') } if (x === 'sy') cutO.sy = (cutO.sy + 1) % 4; else if (x === 'vf') cutO.vf = cutO.vf ? 0 : 1; else if (/^f\d/.test(x)) cutO.f = +x[1]; else if (x[0] === 'v') cutO.v = +x.slice(1);
-    else if (x === 'all') { if (!p) return toast('Touchez d’abord la pièce.'); const L = Asm.corners(p).map(q => mkC(p, q, Math.min(cutO.r, maxC(q) / 2))).map(({ sy, ...c }) => c); if (!L.length) return toast('Il n’y a plus d’angle vif sur cette pièce.'); edit(() => { cPick(id); cutId = null; cPut(p, [...(p.cuts || []), ...L]) }); return toast(`${L.length} angle${L.length > 1 ? 's' : ''} fait${L.length > 1 ? 's' : ''}.`) }
+    else if (x === 'all') { if (!p) return toast('Touchez d’abord la pièce.'); const L = Asm.corners(p).map(q => mkC(p, q, Math.min(cutO.r, maxC(q) / 2 - .02))).map(({ sy, ...c }) => c); if (!L.length) return toast('Il n’y a plus d’angle vif sur cette pièce.'); edit(() => { cPick(id); cutId = null; cPut(p, [...(p.cuts || []), ...L]) }); return toast(`${L.length} angle${L.length > 1 ? 's' : ''} fait${L.length > 1 ? 's' : ''}.`) }
     else if (x === 'coin') { openD.cuts = true; if (cutO.f === undefined) cutO.f = 1; return setCut('angle') }
     else if (x === 'solo') { soloOn = !soloOn; return cRef(1) }
     else if (x === 'side') return chgCut(k => { k.wd = -(k.wd || 1); k.p = Asm.cutPoly(p, k).map(q => q.map(R3)) });
@@ -103,12 +132,15 @@ const CX = (() => {
     else if (x === 'pts') return chgCut(k => { const L = Asm.cutPoly(p, k), t = bb(L); k.vf = 1; Object.assign(k, setN(p, k, simp([...L, L[0]], Math.max(.5, hyp(t.x1 - t.x0, t.y1 - t.y0) / 200), 24).slice(0, -1))) });
     else if (x === 'padd') return chgCut(k => { const N = Asm.nodes(p, k), n = N.length, L = k.op ? n - 1 : n, m = k.ms ? Math.ceil((n - 1) / 2) : L, at = i => N[(i + 1) % n]; let b = 0; for (let i = 1; i < m; i++) if (hyp(...sub(N[i], at(i))) > hyp(...sub(N[b], at(b))) + .5) b = i; const q = k.vf ? [(N[b][0] + at(b)[0]) / 2, (N[b][1] + at(b)[1]) / 2] : Asm.smooth(N, !k.op)[b * 8 + 4]; if (k.ms && b !== n - 2 - b) N.splice(n - 1 - b, 0, mirN(p, k, q)); N.splice(b + 1, 0, q); Object.assign(k, setN(p, k, N)) });
     else if (x === 'pdel') { const i = cutId?.n; return chgCut(k => { const N = Asm.nodes(p, k), n = N.length; if (n <= 3) return toast('Il faut garder au moins trois points.'); let D = [i]; if (k.ms) D = [...new Set([i, n - 1 - i])]; if (k.op && D.some(j => j === 0 || j === n - 1)) return toast('Les deux bouts de la courbe restent sur le bord.'); if (n - D.length < 3) return; Object.assign(k, setN(p, k, N.filter((_, j) => !D.includes(j)))) }) }
+    else if (x === 'hto') { const c = theCut(); return putH(p, p.cuts.map(q => q === c ? (({ E, ...k }) => ({ ...k, to: 1 }))(q) : q), c.id) }
     else if (x === 'full') return chgCut(k => { if (k.fl) { Object.assign(k, Asm.bake(p, k)); delete k.fl } else { k.a = Math.abs(k.a || 0) > 45 ? 90 : 0; if (!k.a) delete k.a; k.fl = 1 } });
     barA(f); if (mv === '3d') V3.marks(); else cRef(1);
   }
   // champs d'une découpe choisie ; undefined : champs d'origine
   function fields(p, c, n, Q) {
     const dp = Q('d', 'Profondeur', c.d > 0 ? c.d : '', { ph: 'traversante' }) + (c.d > 0 ? Sx('a.c.s', 'Creusé dans', c.s < 0 ? -1 : 1, [[1, 'Face A'], [-1, 'Face B']]) : ''), SY = c.ms ? '' : Sx('a.c.sy', 'Symétrie', c.sy || 0, SYN.map((n, i) => [i, n])), B = (x, t) => `<button class="b" data-cx="${x}">${t}</button>`;
+    if (isH(c)) { const N = faceN(p), k = c.bf ? 3 : c.s < 0 ? 2 : 1; return { g: Q('w', c.f ? 'Rayon' : 'Retrait', c.w) + Sx('a.c.f', 'Forme', c.f || 0, [[1, 'Arrondi'], [0, 'Chanfrein']]) + Sx('a.c.fa', 'Arêtes', k, [[1, N[0]], [2, N[1]], [3, 'Les deux']]) + '<span></span>', b: c.to ? '' : B('hto', 'Tout le tour'), h: 'Avec l’outil « Arêtes », touchez un bord pour l’ajouter ou le retirer.' } }
+    if (c.in) return { g: Q('w', c.f ? 'Rayon' : 'Retrait', c.w) + Sx('a.c.f', 'Forme', c.f || 0, [[1, 'Arrondi'], [0, 'Coupé droit'], [2, 'Bombé']]) + SY + '<span></span>', b: '' };
     if (isF(c)) return { g: Q('w', c.f ? 'Rayon' : 'Retrait', c.w) + Sx('a.c.f', 'Forme', c.f || 0, [[1, 'Arrondi'], [0, 'Coupé droit'], [2, 'Creusé']]) + (c.k === 'angle' && !c.f ? Q('hh', 'Retrait en hauteur', c.h) + '<span></span>' : '') + dp + SY, b: '' };
     if (c.k === 'arc') { const G = geoA(p, c); return { g: Q('b', 'Flèche', c.b) + Sx('a.c.v', 'Forme', c.v, [[1, 'Creusé'], [-1, 'Bombé'], [2, 'Vague']]) + Q('aw', 'Longueur', c.w || '', { ph: 'tout le bord' }) + (c.w ? Q('o', 'Décalage du milieu', c.o || 0) : '<span></span>') + dp + SY, b: c.v === 2 ? B('mi', 'Inverser le sens') : '' } }
     if (c.nd) return { g: (c.op ? '' : Q('w', 'Largeur', r1(n.q.x1 - n.q.x0)) + Q('h', 'Hauteur', r1(n.q.y1 - n.q.y0)) + Q('l', 'Au bord gauche', n.l) + Q('u', 'Au bas', n.u)) + (cutId?.n >= 0 && c.nd[cutId.n] ? (q => Q('nx', `Point ${cutId.n + 1}, depuis la gauche`, r1(q[0] - n.b.x0)) + Q('ny', `Point ${cutId.n + 1}, depuis le bas`, r1(q[1] - n.b.y0)))(Asm.nodes(p, c)[cutId.n]) : '') + dp + SY, b: (c.op ? B('side', 'Enlever l’autre côté') : '') + B('cvf', c.vf ? 'Lisser' : 'Angles vifs') + B('padd', 'Ajouter un point') + (cutId?.n >= 0 ? B('pdel', 'Retirer ce point') : ''), h: 'Tirez les points bleus pour changer la courbe. Touchez un point pour taper sa position.' };
@@ -117,13 +149,14 @@ const CX = (() => {
   }
   // valeur tapée ; vrai si le champ est traité
   function field(k, v, c, n, p) {
+    if (isH(c)) { if (k === 'w' && v > 0) c.w = Math.min(r1(v), maxH(p, c)); else if (k === 'f') c.f = v; else if (k === 'fa') { delete c.bf; c.s = v === 2 ? -1 : 1; if (v === 3) c.bf = 1; c.w = Math.min(c.w, maxH(p, c)) } return true } if (c.in && k === 'w') { c.w = clamp(r1(v), 1, topW(p, c)); return true }
     if (k === 'sy') { if (v) c.sy = v; else delete c.sy } else if (k === 'us') c.u = v; else if (k === 'w' && isF(c)) { c.w = Math.max(1, r1(v)); if (c.k === 'angle') c.h = c.w } else if (k === 'hh') c.h = Math.max(1, r1(v)); else if (k === 'b') c.b = clamp(r1(v), 1, geoA(p, c).H - 2); else if (k === 'v') c.v = v; else if (k === 'aw') c.w = v > 0 && v < geoA(p, c).F - .5 ? r1(v) : 0; else if (k === 'o') c.o = r1(v);
     else if (k === 'a') { c.a = r1(((v + 90) % 180 + 180) % 180 - 90); if (c.a === -90) c.a = 90; if (c.fl && c.a && c.a !== 90) { Object.assign(c, { ...Asm.bake(p, { ...c, a: 0 }), a: c.a }); delete c.fl } if (!c.a) delete c.a }
     else if ((k === 'nx' || k === 'ny') && c.nd) { const i = cutId.n, q = [...Asm.nodes(p, c)[i]]; q[k === 'ny' ? 1 : 0] = (k === 'ny' ? n.b.y0 : n.b.x0) + v; Object.assign(c, putN(p, c, i, q)) }
     else if ((k === 'w' || k === 'h') && c.nd && !c.op) { const i = k === 'h' ? 1 : 0, m = v / (i ? n.q.y1 - n.q.y0 : n.q.x1 - n.q.x0), o = (i ? n.q.y0 + n.q.y1 : n.q.x0 + n.q.x1) / 2; if (v > 0) Object.assign(c, setN(p, c, Asm.nodes(p, c).map(q => q.map((t, j) => j === i ? (t - o) * m + o : t)))) }
     else return false; return true;
   }
-  return { dots, handles, draw, tap, knob, bar, input, click, fields, field, setN, geoA, isF, ends };
+  return { follow, faceN, isH, dots, handles, draw, tap, knob, bar, input, click, fields, field, setN, geoA, isF, ends };
 })();
 let soloOn = false;
 // ---------- pièces sous le doigt ----------
@@ -131,7 +164,7 @@ let soloOn = false;
 const Pile = (() => {
   let L = [], n = 0, t0 = 0; const el = () => $('#pile'), soon = ms => { clearTimeout(t0); if ($('#mview').clientHeight < 430) t0 = setTimeout(() => { L = []; draw() }, ms) };   // petit écran : la liste s'efface pour laisser la pièce visible
   function show(ids, made) { L = ids; n = made ? H.u.length : 0; draw(); soon(3500) }
-  function draw() { const e = el(), f = F0(); if (!e) return; const cur_ = cutOn || isA(f) ? cSel() : selE?.k, N = id => cutOn || isA(f) ? partC(id)?.n : El.info(f, id)?.n, S = L.map(id => [id, N(id)]).filter(q => q[1]); e.hidden = S.length < 2; if (S.length < 2) return void (e.innerHTML = ''); e.innerHTML = `<span class="msg">Sous le doigt</span>` + S.map(([id, t]) => `<button class="b${id === cur_ ? ' on' : ''}" data-pile="${esc(id)}">${esc(t)}</button>`).join('') + `<button class="ib" data-pile="" aria-label="Fermer">×</button>` }
-  function click(id) { if (!id) { L = []; return draw() } const f = F0(), k = L; if (n && H.u.length === n) hist(H.u, H.r); n = 0; if (cutOn || !isA(f)) { if (cutOn) { cPick(id); cutId = null; drawM(); setHud(`« ${partC(id)?.n} » est choisie, même si une autre pièce la couvre`) } else El.pick(id) } else { selA = [id]; drawM() } L = k; draw(); soon(1500) }
+  function draw() { const e = el(), f = F0(); if (!e) return; const cur_ = cutOn || isA(f) ? cSel() : selE?.k, N = id => cutOn || isA(f) ? partC(id)?.n : El.info(f, id)?.n, S = L.map(id => [id, N(id)]).filter(q => q[1]); e.hidden = S.length < 2; if (S.length < 2) return void (e.innerHTML = ''); e.innerHTML = `<span class="msg">Sous le doigt</span>` + S.map(([id, t]) => `<button class="b${id === cur_ || !cutOn && (isA(f) ? selA.includes(id) : El.has(f, id)) ? ' on' : ''}" data-pile="${esc(id)}">${esc(t)}</button>`).join('') + `<button class="ib" data-pile="" aria-label="Fermer">×</button>` }
+  function click(id) { if (!id) { L = []; return draw() } const f = F0(), k = L; if (n && H.u.length === n) hist(H.u, H.r); n = 0; if (cutOn || !isA(f)) { if (cutOn) { cPick(id); cutId = null; drawM(); setHud(`« ${partC(id)?.n} » est choisie, même si une autre pièce la couvre`) } else El.pick(id) } else { selA = multiA ? selA.includes(id) ? selA.filter(i => i !== id) : [...selA, id] : [id]; drawM() } L = k; draw(); soon(1500) }
   return { show, draw, click, clear() { if (L.length) { L = []; draw() } } };
 })();
