@@ -1,0 +1,11 @@
+*.keystore
+*.jks
+*.p12
+*.pem
+*.mdp
+*.apk
+*.idsig
+out/
+.env*
+uploads/
+home-celine/

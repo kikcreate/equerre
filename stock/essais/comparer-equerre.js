@@ -1,0 +1,32 @@
+const { chromium } = require('/opt/node22/lib/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch(),E=await b.newPage(),S=await b.newPage(),err=[];S.on('pageerror',e=>err.push(e.message));
+await Promise.all([E.goto('http://localhost:8124/equerre/index.html',{waitUntil:'domcontentloaded'}),S.goto('http://localhost:8124/stock/index.html',{waitUntil:'domcontentloaded'})]);await S.waitForTimeout(800);
+const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,furn,room)=>{const p={v:1,...(room?{room:{...P0.room,...room}}:{}),id:'t'+(i++),name:n,furn,opt:{pl:2800,pw:2070,ks:4,af:10,prix:{}}};P={...P0,...p,qn:undefined};const L=usedFurn(P),cl=cutList(L),N=nest(cl,P.opt);
+ out.push({p:JSON.parse(JSON.stringify(p)),csv:makeCSV(P),cl:cl.map(x=>[x.rep,x.n,x.L,x.l,x.e,MATS[x.m].n,x.q,x.ch,!!MATS[x.m].g,(x.dc||[]).join(' ; ')].join('|')).sort(),h:hardware(L).map(h=>[h[0],h[1]]),sh:N.reduce((a,g)=>a+g.sheets.length,0),big:N.reduce((a,g)=>a+g.big.length,0)})};
+ for(const k in TPL){add(k,[TPL[k][1]()])}
+ for(let a=0;a<AMB.length;a++){const f=TPL.cbas[1]();setAmb(f,a);add('amb'+a,[f,{...TPL.commode[1](),q:3}])}
+ for(const m in MATS)if(m!='alu'&&m!='verre'){add('mat-'+m,[{...TPL.biblio[1](),mat:m,fm:m}])}
+ for(const k in APP)add('app-'+k,[baseF({name:k,W:APP[k][1]+38,H:2100,D:620,tree:rows([{...cell('app',0,'',APP[k][3]+5),a:k},cell('etageres',2,'g')])})]);
+ {const f=TPL.cbas[1]();const B=build(f);add('explose',[Asm.fresh('x',Asm.explode(B)),exSample()])} // meubles déjà existants, au milieu de la liste
+ add('existant',[TPL.biblio[1](),{...TPL.commode[1](),dj:1,q:2},TPL.cbas[1](),{...exSample(),dj:1}]);add('tout-existant',[{...TPL.biblio[1](),dj:1}]);
+ // découpes, sens du fil, abattant bas, sens d'ouverture
+ {const B=build(TPL.cbas[1]()),ps=Asm.explode(B).filter(p=>!p.deco),C=[{k:'rond',x:0,y:0,w:60,h:60},{k:'rect',x:20,y:10,w:120,h:80,rd:10},{k:'angle',q:[1,1],w:50,h:50,f:0},{k:'rect',x:0,y:0,w:80,h:40,d:5,s:1},{k:'forme',x:0,y:0,p:[[-30,-20],[30,-20],[0,30]]}];ps.forEach((p,i)=>{if(i%2)p.cuts=[{id:'c'+i,...C[(i>>1)%5]}];if(i%3===0){delete p.dm;p.fx=i%2}});const f=Asm.fresh('decoupes',ps);f.jn='tour';add('decoupes',[f,{...JSON.parse(JSON.stringify(f)),name:'decoupes bis',q:2}])}
+ for(const k of ['at','ab'])add('front-'+k,[baseF({name:k,tree:cell('vide',0,k)})]);
+ for(const a in APO)for(const o of APO[a])add('sens-'+a+o,[baseF({name:a+o,W:APP[a][1]+38,H:2100,D:620,tree:rows([{...cell('app',0,'',APP[a][3]+5),a,o},cell('etageres',2,'g')])})]);
+ // rubans LED : chaque position, plusieurs exemplaires, inclinés, posés haut, pièces libres
+ for(const k in Led.PO)add('led-'+k,Object.keys(TPL).map((t,i)=>({...TPL[t][1](),led:{p:[k],t:'c',i:2},q:1+i%3})));
+ add('led-tout',[{...TPL.biblio[1](),q:3,led:{p:Object.keys(Led.PO),t:'c',i:2}},{...exSample(),led:{p:['sous','montants'],t:'c',i:2}},{...TPL.commode[1](),dj:1,led:{p:['sous'],t:'c',i:2}}]);
+ // calques : « Avant » seul, commun, « Après » seul, deux exemplaires dont un gardé, non posé
+ {const ph={l:[{id:'av',n:'Avant'},{id:'ap',n:'Après'}],v:'ap',av:'av'},T=['biblio','commode','cbas','biblio','commode'].map((k,i)=>({...TPL[k][1](),id:'m'+i,name:k+i})),it=[{id:'1',f:'m0',ph:['av']},{id:'2',f:'m1'},{id:'3',f:'m2',ph:['ap']},{id:'4',f:'m3',ph:['av']},{id:'5',f:'m3',ph:['ap']}];
+  add('calques',T,{ph,it});add('calques-milieu',[T[1],T[0],T[2]],{ph,it});add('calques-sans-avant',T,{ph:{...ph,av:undefined},it})}
+ // laqué de couleur libre
+ add('laque',[{...TPL.cbas[1](),fm:'#336699',mat:'#aabbcc'}]);
+ P=P0;return out});
+const res=await S.evaluate(R=>{const bad=[];let np=0,ch=0;for(const r of R){const L=lireProjet(r.p),pr={...L,id:'x',st:'todo'};
+ const cl=L.p.map(x=>[x.r,x.n,x.L,x.l,x.e,mat(x.m).n,x.q*L.meubles[x.f].q,x.ch,!!mat(x.m).g,(x.dc||[]).join(' ; ')].join('|')).sort();np+=cl.length;
+ if(JSON.stringify(cl)!==JSON.stringify(r.cl))bad.push(r.p.name+' pieces '+cl.filter(x=>!r.cl.includes(x)).slice(0,3)+' <> '+r.cl.filter(x=>!cl.includes(x)).slice(0,3));
+ const H=Object.fromEntries(fournitures({...pr,sansChant:true}).map(h=>[h[0],h[1]])),Q={};r.h.forEach(([n,q])=>Q[n]=(Q[n]||0)+q);for(const n in Q)if(Math.abs((H[n]||0)-Q[n])>.021)bad.push(r.p.name+' '+n+' '+H[n]+' <> '+Q[n]);
+ const pl=planifier(pr,{chu:[],pan:[],qui:new Map()});const nb=pl.G.reduce((a,g)=>a+g.bins.length,0);if(nb!==r.sh)bad.push(r.p.name+' panneaux '+nb+' <> '+r.sh);
+ if(!r.cl.length)continue;const C=lireCSV(r.csv,'a-debit.csv');const cm=C.p.map(x=>[x.r,x.L,x.l,x.e,mat(x.m).n,x.q,x.ch,!!mat(x.m).g,(x.dc||[]).join(' ; ')].join('|')).sort(),rm=r.cl.map(s=>{const v=s.split('|');v.splice(1,1);return v.join('|')}).sort();if(JSON.stringify(cm)!==JSON.stringify(rm)){ch++;if(ch<4)bad.push(r.p.name+' csv '+cm.filter(x=>!rm.includes(x)).slice(0,2)+' <> '+rm.filter(x=>!cm.includes(x)).slice(0,2))}}
+ const last=lireProjet(R.at(-1).p);bad.push(...(mat(last.p[0].m).c[0]==='#'&&last.p.every(x=>/^#/.test(x.m)===(mat(x.m).c===x.m))?[]:['teinte laquée']));const v=lireProjet({furn:[]});return {vide:v.p.length,led:R.filter(r=>r.h.some(h=>h[0]==='Ruban LED')).length,n:R.length,np,bad,ch}},ref);
+console.log(JSON.stringify(res,null,1).slice(0,6000),err);fs.writeFileSync('ref.json',JSON.stringify(ref.map(r=>r.p)));await b.close()})()

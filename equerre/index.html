@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Équerre, dessin et mobilier</title>
+<meta name="claude:search" content="Application de dessin libre au stylet et de conception de meubles sur mesure, en français. On dessine avec pinceaux et calques, on compose des meubles cotés au millimètre, on découpe leurs panneaux en 3D, on les place et les modifie dans une pièce en 3D ou une photo, on compare avant et après, on essaie motifs, rideaux et éclairage LED, on calcule des images 3D réalistes à présenter au client, puis on exporte rapport, devis, plans PDF, DXF et liste de débit. Chantiers, relevé sur place, stock et achats s'ouvrent dans la même page. Proche d'un carnet de croquis numérique associé à un logiciel d'agencement et de menuiserie.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-mode="croquis">
+<header id="top">
+  <button class="ib" id="menu" aria-label="Menu du projet"></button>
+  <div id="pj"><button id="pname" title="Renommer le projet"></button><span id="pstate"></span></div>
+  <nav id="modes" aria-label="Espaces de travail"></nav>
+  <div class="grow"></div>
+  <button class="ib" id="cam" aria-label="Capturer la vue pour le rapport" title="Capturer la vue pour le rapport"></button><button class="ib" id="undo" aria-label="Annuler"></button><button class="ib" id="redo" aria-label="Rétablir"></button>
+  <button class="b pri" id="send"></button>
+  <claude-comment></claude-comment><claude-share></claude-share>
+</header>
+<main>
+  <section id="croquis">
+    <canvas id="sk" aria-label="Feuille de dessin"></canvas><div id="hov" hidden></div>
+    <div id="tb" class="bar" role="toolbar" aria-label="Outils de dessin"></div>
+    <div id="sub" class="bar dark" hidden></div>
+    <div id="rail" class="bar" role="toolbar" aria-label="Pinceaux"></div>
+    <div id="lay" class="bar"></div>
+    <div id="puck"><button id="pk1" aria-label="Taille du pinceau : glisser verticalement. Opacité : glisser horizontalement"></button><button id="pk2" aria-label="Couleur"></button></div>
+    <aside id="pop" hidden></aside>
+    <div id="skinfo"><button id="skzoom" title="Recadrer le dessin"></button><span id="skscale"></span></div>
+    <div id="mini" class="bar" role="toolbar" aria-label="Outils rapides"></div>
+  </section>
+  <section id="plan" class="split"><div class="stage"><div class="sbar" id="pbar"></div><div class="sbar" id="phbar" hidden></div><div class="view" id="pview"><svg id="psvg" aria-label="Plan de la pièce"></svg><div id="ptool" hidden></div><div id="pact" hidden></div><div id="phud" role="status" hidden></div></div></div><aside class="panel" id="ppanel"></aside></section>
+  <section id="meubles" class="split"><div class="stage"><div class="sbar" id="mbar"></div><div class="view" id="mview"><svg id="msvg" aria-label="Meuble"></svg><div id="abar" hidden></div><div id="hud" role="status" hidden></div></div><div class="sbar" id="mfoot"></div></div><aside class="panel" id="mpanel"></aside></section>
+  <section id="rapport" class="split"><div class="stage"><div class="sbar" id="rbar" role="toolbar" aria-label="Annotations"></div><div class="view" id="rview"><svg id="rsvg" aria-label="Pages du rapport"></svg></div></div><aside class="panel" id="rpanel"></aside></section>
+  <section id="dossier"><div id="dos"></div></section>
+</main>
+<div hidden id="park"><div id="w3"><canvas id="c3" aria-label="Vue 3D"></canvas><canvas id="c3l"></canvas></div></div>
+<div id="pho" class="split" hidden><div class="stage"><div class="sbar"><button class="ib" data-k="back" aria-label="Fermer" id="phx"></button><b id="pht"></b></div><div class="view" id="phv"><img id="phi" alt=""><canvas id="c4"></canvas><svg id="phs"></svg></div></div><aside class="panel" id="phb"></aside></div>
+<div id="ren" class="split" hidden><div class="stage"><div class="sbar"><button class="ib" data-k="back" aria-label="Fermer" id="rnx"></button><b id="rnt"></b><span style="flex:1"></span><button class="b" data-k="pres" id="rnpr"></button></div><div class="view" id="rnv"><canvas id="rcv" aria-label="Image réaliste"></canvas><div id="rnp" role="status" hidden></div></div></div><aside class="panel" id="rnb"></aside></div>
+<div id="pre" tabindex="-1" hidden><img alt=""><div class="pt"><b></b><small></small></div><button class="ib" data-k="quit" aria-label="Quitter la présentation"></button><button class="ib" data-k="prev" aria-label="Image précédente"></button><button class="ib" data-k="next" aria-label="Image suivante"></button></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="fcap" accept="image/*" hidden><input type="file" id="fimg" accept="image/*" hidden><input type="file" id="fprj" accept=".json,application/json" hidden>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/furniture.js"></script>
+<script src="js/assembly.js"></script>
+<script src="js/sketch.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/joints.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/motifs.js"></script>
+<script src="js/phases.js"></script>
+<script src="js/cotes.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/render.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui-sketch.js"></script>
+<script src="js/ui-asm.js"></script>
+<script src="js/report.js"></script>
+<script src="js/photo.js"></script>
+<script src="js/plus.js"></script>
+<script src="js/direct.js"></script>
+<script src="js/plan3d.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/main.js"></script>
+<script src="commun/atelier.js"></script>
+</body>
+</html>

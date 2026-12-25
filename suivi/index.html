@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi de chantier</title>
+<meta name="claude:search" content="Application de suivi de chantier pour artisan, en français. On y range ses clients, chantiers, rendez-vous, photos avant et après, tâches, heures et dépenses, on fait avancer chaque chantier d'étape en étape sur un tableau, on rédige devis, factures d'acompte, de situation et de solde, avoirs et règlements, avec les PDF. Bandeau bleu nuit et colonnes par étape. Proche d'un logiciel de gestion ou d'un petit CRM pour menuisier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<nav id="nav" aria-label="Rubriques"></nav>
+<div id="col">
+  <header id="top"></header>
+  <main id="main" tabindex="-1"><p class="mut" style="padding:24px">Ouverture de vos chantiers…</p></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"><span id="tm"></span><button id="tu" hidden>Annuler</button></div>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden><input type="file" id="fimg" accept="image/*" multiple hidden><input type="file" id="fprj" accept=".json,application/json" hidden><input type="file" id="flogo" accept="image/*" hidden>
+<script src="../commun/lien.js"></script>
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/docs.js"></script>
+<script src="js/vues.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

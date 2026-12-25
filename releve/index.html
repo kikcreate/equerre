@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Relevé sur place</title>
+<meta name="claude:search" content="Application de téléphone en français pour relever les cotes d'une pièce chez un client. On choisit la forme de la pièce, un pavé de chiffres géant enchaîne les murs, la hauteur et la diagonale, on place portes, fenêtres et prises, on annote des photos avec des cotes, puis on envoie le tout vers un logiciel de dessin de meubles ou en fiche PDF. Proche d'un carnet de métré de menuisier ou d'agenceur.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-v="home">
+<header id="top"><h1>Relevés</h1></header>
+<main id="v"></main>
+<div id="bas"></div>
+<div id="pave" role="group" aria-label="Saisie d’une cote" hidden></div>
+<div id="pho" hidden><header><button class="ib" id="phx" aria-label="Fermer la photo"></button><h1 id="pht"></h1><button class="ib" id="phm" aria-label="Autres actions"></button></header><svg id="phs" aria-label="Photo à annoter"></svg><div id="phb"></div></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="fimp" accept=".json,application/json" hidden>
+<script src="../commun/lien.js"></script>
+<script src="js/core.js"></script>
+<script src="js/piece.js"></script>
+<script src="js/mesure.js"></script>
+<script src="js/base.js"></script>
+<script src="js/annot.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
