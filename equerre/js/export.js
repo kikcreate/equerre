@@ -3,7 +3,7 @@ const SCALES = [2, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickS = f => SCALES.find(f) || 200;
 const today = () => new Date().toLocaleDateString('fr-FR');
 // meubles à fabriquer : tous sauf ceux marqués « déjà existant », ou un seul
-const usedFurn = (P, only) => (only ? [only] : P.furn.filter(f => !f.dj && !Ph.old(P, f))).map(f => ({ f, B: Bcache(f), q: Math.max(1, f.q || 1), name: f.name }));
+const usedFurn = (P, only) => (only ? [only] : P.furn.filter(f => !f.dj && !Ph.old(P, f))).map(Ep.use).map(f => ({ f, B: Bcache(f), q: Math.max(1, f.q || 1), name: f.name }));
 const bcache = new Map();
 function Bcache(f) { const k = JSON.stringify(f), c = bcache.get(f.id); if (c?.k === k) return c.B; const B = build(f); bcache.set(f.id, { k, B }); return B }
 
@@ -28,7 +28,7 @@ async function makePDF(P, onStep = () => { }, only) {
     page(f.name + (q > 1 ? ` (× ${q})` : ''), '1:' + S, () => {
       const g = (396 - w('a') - w('b') - w('c')) / 3; let x = 12 + g / 2; for (const [k, t] of [['a', 'Façade'], ['b', 'Intérieur'], ['c', 'Coupe']]) { lab(x, 20, t); put(v[k], x, 26, w(k), 150); x += w(k) + g }
       const wd = w('d'); lab(14, 188, 'Vue de dessus'); put(v.d, 14, 192, wd, 78); let ix = 26 + wd; for (const i of [im, im2]) if (i && ix + 96 < 285) { pdf.put(new Dwg(1).img(ix, 188, 96, 83, i)); ix += 100 }
-      const n = f.kind === 'libre' ? [`Assemblage de ${B.parts.length} pièces`] : [`Corps : ${MATS[f.mat].n}, ${f.th} mm`, f.kind === 'caisson' ? `Façades : ${MATS[f.fm].n}, ${f.ft} mm, ${f.fit === 'applique' ? 'en applique' : 'encastrées'}` : `Pieds : section ${f.leg} mm`]; if (f.notes) n.push(...f.notes.split('\n').slice(0, 5)); n.forEach((s, i) => pdf.put(new Dwg(1).text(286, 196 + i * 5, s.slice(0, 78), 2.8, { a: 's' })));
+      const n = f.kind === 'libre' ? [`Assemblage de ${B.parts.length} pièces`] : [`Corps : ${MATS[f.mat].n}, ${f.th} mm`, f.kind === 'caisson' ? `Façades : ${MATS[f.fm].n}, ${f.ft} mm, ${f.fit === 'applique' ? 'en applique' : 'encastrées'}` : `Pieds : section ${f.leg} mm`]; n.push(...Ap.lines(f)); if (f.notes) n.push(...f.notes.split('\n').slice(0, 5)); n.forEach((s, i) => pdf.put(new Dwg(1).text(286, 196 + i * 5, s.slice(0, 78), 2.8, { a: 's' })));
     });
     if (im3) page(f.name + ', vue éclatée', '', () => { pdf.put(new Dwg(1).img(16, 16, 388, 246, im3)); lab(14, 20, 'Les numéros renvoient à la liste de débit') });
   }
@@ -43,6 +43,8 @@ async function makePDF(P, onStep = () => { }, only) {
   const CP = cutParts(L), wrap = (s, w, z) => { const o = []; let c = ''; for (const m of s.split(' ')) { const n = c ? c + ' ' + m : m; if (c && textW(n, z) > w) { o.push(c); c = m } else c = n } return [...o, c] };
   // colle et finition : une ligne par choix, le texte passe à la ligne et à la page
   { const T = L.flatMap(({ f }) => { const a = Co.lines(f), b = Fi.lines(f), c = Bo.lines(f), et = finitionDe(f); return a.length || b.length || c.length ? [[f.name, 1], ...(a.length ? [['Colle', 2], ...a.map(t => [t])] : []), ...(b.length ? [['Finition', 2], ...b.map(t => [t]), ...et.ét.map((t, i) => [`${i + 1}. ${t}`])] : []), ...(c.length ? [['Bois massif', 2], ...c.map(t => [t])] : [])] : [] }).flatMap(([t, k]) => k ? [[t, k]] : wrap(t, 370, 3.2).map(v => [v, 0])); for (let i = 0; i < T.length; i += 38) page('Colle et finition', '', () => { const d = new Dwg(1); T.slice(i, i + 38).forEach(([t, k], j) => d.text(k ? 14 : 18, 22 + j * 6.4, t, k === 1 ? 4.4 : k ? 3.6 : 3.2, { a: 's', b: k ? 1 : 0 })); pdf.put(d) }) }
+  // rails et mécanismes : mesures, efforts, conseils
+  { const T = L.flatMap(({ f }) => { const a = Mk.lines(f); return a.length ? [[f.name, 1], ...a.flatMap(g => [[g.n, 2], ...g.L.map(t => [t])])] : [] }).flatMap(([t, k]) => k ? [[t, k]] : wrap(t, 370, 3.2).map(v => [v, 0])); for (let i = 0; i < T.length; i += 38) page('Rails et mécanismes', '', () => { const d = new Dwg(1); T.slice(i, i + 38).forEach(([t, k], j) => d.text(k ? 14 : 18, 22 + j * 6.4, t, k === 1 ? 4.4 : k ? 3.6 : 3.2, { a: 's', b: k ? 1 : 0 })); pdf.put(d) }) }
   for (let i = 0; i < CP.length; i += 4) page('Pièces découpées', '', () => CP.slice(i, i + 4).forEach(({ p, r }, j) => {
     const x = 14 + (j % 2) * 200, y = 22 + Math.floor(j / 2) * 126, b = bb(r.p), S = Math.max((b.x1 - b.x0) / 104, (b.y1 - b.y0) / 92, 1); lab(x, y - 3, `${p.rep}  ${p.n}, × ${p.q}`); put(Asm.dwgPart(r, S), x, y, 118, 108); const d = new Dwg(1); let Y = y + 4; const T = (s, o) => wrap(s, 64, 2.6).forEach(l => { if (Y < y + 116) d.text(x + 124, Y, l, 2.6, { a: 's', ...o }); Y += 3.7 });
     T(`${fr(p.L, 1)} × ${fr(p.l, 1)} × ${fr(p.e, 1)} mm, ${MATS[p.m].n}`, { b: 1 }); T('Vu de la face A, mesures depuis les bords gauche et bas'); Y += 2; r.cuts.forEach((c, k) => { T(`${k + 1}. ${Asm.cutText(r, c)}`); Y += 1 }); pdf.put(d);

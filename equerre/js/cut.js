@@ -91,7 +91,7 @@ function cutPanel(p) {
 // change une découpe : fn reçoit une copie et le voisinage
 function chgCut(fn) { const c = theCut(), p = cutPart(); if (!c) return; const n = Asm.near(p, c), k = clone(c); fn(k, n, p); const L = Lg.twin(p.cuts.map(q => q === c ? k : q), c, k), v = volC({ ...p, cuts: L }); if (v < 1) { cRef(); return toast('Il ne resterait rien du panneau.') } let r; edit(() => r = cPut(p, L)); sayC(r) }
 function fieldC(k, val) {
-  if (!theCut()) return; const v = num(val, NaN); if (!isFinite(v) && k !== 'd') return cRef();
+  if (!theCut() || CX.text(k, val)) return; const v = num(val, NaN); if (!isFinite(v) && k !== 'd') return cRef();
   chgCut((c, n, p) => {
     if (CX.field(k, v, c, n, p)) return; if (k === 'd') c.d = v > 0 && v < p.t ? r1(v) : 0; else if (k === 's' || k === 'f') c[k] = v; else if (k === 'rd') c.rd = Math.max(0, r1(v)); else if (k === 'cx') c.x = r1(n.b.x0 + v); else if (k === 'cy') c.y = r1(n.b.y0 + v); else if (k === 'l') c.x = r1(c.x + v - n.l); else if (k === 'r') c.x = r1(c.x - v + n.r); else if (k === 'u') c.y = r1(c.y + v - n.u); else if (k === 't') c.y = r1(c.y - v + n.t);
     else if (v > 0) { if (c.k === 'forme') { const i = k === 'h' ? 1 : 0, m = v / (i ? n.q.y1 - n.q.y0 : n.q.x1 - n.q.x0), o = (i ? n.q.y0 + n.q.y1 : n.q.x0 + n.q.x1) / 2, a = i ? 'y' : 'x', e = c[a]; c.p = c.p.map(q => q.map((t, j) => j === i ? r1((t + e - o) * m) : t)); c[a] = r1(o) } else c[k] = Math.min(9000, r1(v)) }

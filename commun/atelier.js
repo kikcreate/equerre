@@ -52,7 +52,7 @@ const Atelier = window.Atelier = (() => {
         if (!okP(x) || typeof x.id !== 'string' || !/^[\w-]{3,60}$/.test(x.id) || S[x.id] >= U(x)) continue; const p = cleanP(x), id = p.id = x.id, ouvert = P?.id === id; let o = (await Store.raw(id))?.data; if (!o && Store.cloud) o = await Store.load(id).catch(() => null);
         const max = () => { const v = { ...o.vv }; for (const k in p.vv || {}) v[k] = Math.max(v[k] || 0, p.vv[k]); return v };
         if (!o) { await Store.put(p); Store.push(id); c.neuf++; continue }
-        if (id === LIBID) { const h = new Set(o.furn.map(f => f.id)), n = p.furn.filter(f => !h.has(f.id)); if (n.length) { await Store.put({ ...o, furn: [...o.furn, ...n], vv: max(), updated: Math.max(U(o), U(p)) }); Store.push(id) } continue }
+        if (id === LIBID) { const u = Cat.unir(o, p); if (!Cat.pareil(u, o) || U(p) > U(o) || !/^(egal|moins)$/.test(Store.cmp(p.vv, o.vv) || 'moins')) { await Store.put({ ...u, vv: max(), updated: Math.max(U(o), U(p)) }); Store.push(id); c.maj += +!Cat.pareil(u, o) } continue }
         const v = Store.cmp(p.vv, o.vv) || 'div'; if (v === 'egal' || v === 'moins') continue; if (U(p) === U(o)) { await Store.put({ ...o, vv: max() }); Store.push(id); if (ouvert) P.vv = max(); continue }
         if (ouvert && !idle()) continue;                                           // en cours de dessin : au prochain passage
         if (v === 'plus') { await Store.put(p); c.maj++; rouvre ||= ouvert } else {                      // modifié des deux côtés : le plus récent garde sa place, l'autre devient une copie, la même sur tous les appareils

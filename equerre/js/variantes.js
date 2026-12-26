@@ -3,7 +3,7 @@
 const Vr = (() => {
   const KEEP = ['id', 'name', 'q', 'dj', 'ph', 'vs', 'vn'], strip = f => { const d = clone(f); KEEP.forEach(k => delete d[k]); return d }, L_ = i => 'Variante ' + String.fromCharCode(65 + i % 26), full = (f, v) => ({ ...clone(v.d), ...Object.fromEntries(KEEP.filter(k => k in f && k !== 'vs' && k !== 'vn').map(k => [k, f[k]])) });
   const names = f => [f.vn || L_(0), ...(f.vs || []).map(v => v.n)], next = f => { const N = names(f); for (let i = 0; ; i++) if (!N.includes(L_(i))) return L_(i) };
-  function reset() { selC = []; selA = []; selE = null; mateA = null; cutOn = ''; cutId = null; cutP = null; Tem.sel = null; Cf.stop(); Fil.stop(); V3.ex = 0; last3 = '' }
+  function reset() { selC = []; selA = []; selE = null; mateA = null; cutOn = ''; cutId = null; cutP = null; Tem.sel = null; Mk.sel = null; Cf.stop(); Fil.stop(); V3.ex = 0; last3 = '' }
   function add(f) { edit(() => { (f.vs ||= []); f.vn ||= L_(0); const n = next(f); f.vs.push({ n: f.vn, d: strip(f) }); f.vn = n }); toast(`« ${f.vn} » créée. Modifiez le meuble : « ${f.vs.at(-1).n} » reste gardée.`, 5000) }
   function use(f, n) { const i = f.vs.findIndex(v => v.n === n); if (i < 0) return; reset(); edit(() => { const v = f.vs[i], c = { n: f.vn || L_(0), d: strip(f) }; for (const k of Object.keys(f)) if (!KEEP.includes(k)) delete f[k]; Object.assign(f, clone(v.d)); f.vs[i] = c; f.vn = v.n }) }
   const tidy = () => { for (const f of P.furn) if (f.vs && !f.vs.length) { delete f.vs; delete f.vn } };
@@ -12,7 +12,7 @@ const Vr = (() => {
   // prix de la version comme dans le devis du projet, où elle remplace la version active
   function price(f, v) {
     const keepF = P.furn, had = P.quote, H = had ? clone(had.h) : null; try {
-      P.furn = keepF.map(q => q === f ? { ...v.f, dj: undefined } : q); const l = usedFurn(P).find(l => l.f.id === f.id); if (!l) return null; const e = Tm.est(l).h, e0 = Tm.est({ f, B: Bcache(f), q: l.q }).h, m = had?.h[f.id], h = m > 0 ? Tm.half(m * e / (e0 || 1)) : Tm.half(e); const q = P.quote ||= q0(); q.h[f.id] = h;
+      P.furn = keepF.map(q => q === f ? { ...v.f, dj: undefined, ...(v.f.ep && v.f._e === undefined ? { ep: { ...v.f.ep, mk: '' } } : {}) } : q); const l = usedFurn(P).find(l => l.f.id === f.id); if (!l) return null; const e = Tm.est(l).h, e0 = Tm.est({ f, B: Bcache(f), q: l.q }).h, m = had?.h[f.id], h = m > 0 ? Tm.half(m * e / (e0 || 1)) : Tm.half(e); const q = P.quote ||= q0(); q.h[f.id] = h;
       const R = quote(), r = R.rows.find(r => r.l.f.id === f.id), miss = [...nest(cutList([l]), P.opt).map(g => [g.m + '|' + g.e, `${MATS[g.m].n}, ${fr(g.e, 1)} mm, le panneau`]), ...hardware([l]).map(h => ['q:' + h[0], `${h[0]}, ${{ pce: 'la pièce', paire: 'la paire', m: 'le mètre', jeu: 'le jeu' }[h[2]] || h[2]}`])].filter(([k]) => !(P.opt.prix[k] > 0)); return { h, mat: r.mat, ht: r.ht, ttc: r.ht * (1 + q.tva / 100), miss, q: l.q };
     } finally { P.furn = keepF; if (had) had.h = H; else delete P.quote; bcache.delete(f.id); cutList(usedFurn(P)) }
   }

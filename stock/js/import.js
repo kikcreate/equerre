@@ -4,11 +4,12 @@ const matPo = f => { const o = [], go = n => { if (!n) return; for (const u of O
 function lireProjet(q) {                                                         // projet Équerre -> pièces et quincaillerie par meuble
   if (!q || !Array.isArray(q.furn)) throw new Error('format');
   P = q; try {
+    // Ep.use : meuble à phases (etapes.js), la phase choisie dans Équerre, sinon le meuble terminé
     // dj : meuble déjà existant ; Ph.old : seulement dans le calque « Avant ». Ni débités ni achetés (même liste que usedFurn dans Équerre, donc mêmes repères)
-    const L = q.furn.filter(f => !f.dj && !(q.room?.it && Ph.old(q, f))).map((f, i) => { for (const m of [f.mat, f.fm, f.wm, ...(f.parts || []).map(p => p.m), ...(f.extra || []).map(p => p.m), ...matPo(f)]) if (m && !MATS[m]) MATS[m] = { n: String(m), c: '#c8c2b6', g: 0 }; return { f, B: build(f), q: Math.max(1, f.q || 1), name: f.name || 'Meuble ' + (i + 1) } });
+    const L = q.furn.filter(f => !f.dj && !(q.room?.it && Ph.old(q, f))).map(f => Ep.use(f)).map((f, i) => { for (const m of [f.mat, f.fm, f.wm, ...(f.parts || []).map(p => p.m), ...(f.extra || []).map(p => p.m), ...matPo(f)]) if (m && !MATS[m]) MATS[m] = { n: String(m), c: '#c8c2b6', g: 0 }; return { f, B: Bcache(f), q: Math.max(1, f.q || 1), name: f.name || 'Meuble ' + (i + 1) } });
     cutList(L);                                                                  // pose les mêmes repères que dans les plans d'Équerre
     const p = [], h = []; L.forEach(({ f: meuble, B, name }, f) => {
-      const M = new Map(); for (const x of B.parts) { if (x.deco) continue; const e = M.get(x.rep); e ? e.q++ : M.set(x.rep, { r: String(x.rep), f, n: x.n, L: x.L, l: x.l, e: x.e, m: x.m, q: 1, ch: x.ch || '', ...(solid(x) || x.m === 'alu' || x.m === 'verre' ? { s: 1 } : {}), ...(x.biais ? { b: 1 } : {}), ...(x.dc ? { dc: x.dc } : {}) }) }
+      const M = new Map(); for (const x of B.parts) { if (x.deco || x.old) continue; const e = M.get(x.rep); e ? e.q++ : M.set(x.rep, { r: String(x.rep), f, n: x.n, L: x.L, l: x.l, e: x.e, m: x.m, q: 1, ch: x.ch || '', ...(solid(x) || x.m === 'alu' || x.m === 'verre' ? { s: 1 } : {}), ...(x.biais ? { b: 1 } : {}), ...(x.dc ? { dc: x.dc } : {}) }) }
       p.push(...M.values()); for (const x of M.values()) if ((x.m === 'alu' || x.m === 'verre') && !solid(x)) h.push([`${x.n} en ${mat(x.m).n.toLowerCase()}, ${fr(x.L, 1)} × ${fr(x.l, 1)} × ${fr(x.e, 1)} mm`, x.q, 'pce', f]); hardware([{ f: meuble, B, q: 1, name }]).forEach(([n, k, u]) => h.push([n, k, u, f]));
     });
     const { pl, pw, prix } = q.opt || {}; return { k: 'prj', n: q.name || 'Projet', client: q.client || '', sid: q.id || '', src: 'equerre', mo: MOTEUR, meubles: L.map(x => ({ n: x.name, q: x.q })), p, h, opt: { pl: pl || 2800, pw: pw || 2070 }, prix: prix || {}, ...(q.ch ? { ch: q.ch } : {}) };

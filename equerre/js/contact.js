@@ -52,10 +52,10 @@ const Ct = (() => {
     const h0 = mk(0); for (const q of ob) q.c = common(h0, q.H); let who = null; const bad = k => { const h = mk(k); who = ob.find(q => MORE(common(h, q.H), q.c)) || who; return ob.some(q => MORE(common(h, q.H), q.c)) }; if (!bad(1)) return { k: 1 }; let a = 0, b = 1; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; bad(m) ? b = m : a = m } return { k: a, n: who?.n };
   }
   // ----- assemblage libre -----
-  const others = (f, ids) => f.parts.filter(p => !ids.includes(p.id) && !p.deco).map(p => ({ n: p.n, id: p.id, H: solid(p) }));
+  const others = (f, ids) => f.parts.filter(p => !ids.includes(p.id) && !p.deco && !(Ep.on(f) && f.parts.every(q => !ids.includes(q.id) || Ep.apart(f, p, q)))).map(p => ({ n: p.n, id: p.id, H: solid(p) }));
   const start = (f, ids) => load(f.parts.filter(p => ids.includes(p.id) && !p.deco).flatMap(solid), others(f, ids));
   const linked = (p, q) => !!(p.g && p.g === q.g || p.dm && q.dm || p.deco || q.deco);         // groupe, ou meuble décomposé : rainures et emboîtements d'origine
-  function pairs(f) { const L = f.parts.map(p => ({ p, H: null })), o = [], bx = f.parts.map(p => Asm.bbx([p])); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i].p, q = L[j].p; if (linked(p, q) || [0, 1, 2].some(k => Math.min(bx[i].b[k], bx[j].b[k]) - Math.max(bx[i].a[k], bx[j].a[k]) <= .5)) continue; if (common(L[i].H ||= solid(p), L[j].H ||= solid(q)) > 0 && depth(L[i].H, L[j].H) > .5) o.push([p, q]) } return o }
+  function pairs(f) { const L = f.parts.map(p => ({ p, H: null })), o = [], bx = f.parts.map(p => Asm.bbx([p])); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i].p, q = L[j].p; if (linked(p, q) || Ep.apart(f, p, q) || [0, 1, 2].some(k => Math.min(bx[i].b[k], bx[j].b[k]) - Math.max(bx[i].a[k], bx[j].a[k]) <= .5)) continue; if (common(L[i].H ||= solid(p), L[j].H ||= solid(q)) > 0 && depth(L[i].H, L[j].H) > .5) o.push([p, q]) } return o }
   const depth = (A, B) => Math.max(0, ...A.flatMap(a => B.map(b => { let m = 1e12; for (const n of axesOf(a, b)) { const p = span(a.V, n), q = span(b.V, n); m = Math.min(m, Math.min(p[1], q[1]) - Math.max(p[0], q[0])) } return m })));
   // plus court décalage qui libère les pièces ; old : contacts déjà traversés avant, à ignorer
   const free = (f, ids, old = [], pref) => { const mv = f.parts.filter(p => ids.includes(p.id)); return out(mv.filter(p => !p.deco).flatMap(solid), others(f, ids).filter(q => !old.includes(q.id)), -Asm.bbx(mv).a[1], pref) };

@@ -31,6 +31,8 @@ const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,fur
   add('calques',T,{ph,it});add('calques-milieu',[T[1],T[0],T[2]],{ph,it});add('calques-sans-avant',T,{ph:{...ph,av:undefined},it})}
  // découpes sur un meuble calculé
  for(const t of ['cbas','biblio','commode','dressing','sousp'])for(let g=0;g<4;g++){const f=TPL[t][1](),L=[...build(f).parts.filter(p=>!p.deco&&p.k)];L.forEach((p,i)=>{if((i+g)%4)return;const b=bb(p.poly);const C=El.info(f,p.k,build(f));if(!C||C.t==='b')return;const o=El.slot(C);(o.cu||={})[0]={c:[{id:'z'+i,k:g%2?'rond':'rect',x:0,y:0,w:40,h:40,d:g===2?5:0,s:1}],z:[b.x1-b.x0,b.y1-b.y0],a:''}});add('decoupe-calcule-'+t+g,[f])}
+ // phases d'un meuble (version 25) : tout le meuble, chaque phase, pièces provisoires, lumières plus tard
+ for(const t of ['biblio','cbas','commode','dressing','table'])for(const lib of [0,1])for(const mk of ['','a','b','c']){let f=TPL[t][1]();if(lib)f=Asm.fresh('ph',Asm.explode(build(f)));f.led={p:['sous'],t:'c',i:2};f.ep={l:[{id:'a',n:'Phase 1'},{id:'b',n:'Phase 2'},{id:'c',n:'Phase 3'}],mk,led:'b'};if(lib)f.parts.forEach((p,i)=>{if(i%3)p.ep='bc'[i%3-1];if(i%7===3)p.eo='c'});else[...new Set(build(f).parts.map(p=>p.k).filter(Boolean))].forEach((k,i)=>{const s=Ep.slot(f,k,1);if(!s)return;if(i%3)s.ep='bc'[i%3-1];if(i%7===3)s.eo='c'});add('phases-'+t+lib+mk,[{...f,q:2}])}
  // laqué de couleur libre
  add('laque',[{...TPL.cbas[1](),fm:'#336699',mat:'#aabbcc'}]);
  // réglages d'un élément seul : matière, épaisseur, position, retrait, sur le meuble et sur ses cases

@@ -5,8 +5,8 @@ const Sauve = window.Sauve = (() => {
   const N = window.Natif?.sauveListe ? window.Natif : null, H1 = 3600000, J1 = 24 * H1, DOSSIER = 'Téléchargements, dossier Equerre, puis Sauvegardes';
   const lit = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }, ecrit = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { } };
   const U = p => +new Date(p.updated) || 0, dessins = L => L.filter(p => p.id !== LIBID), pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
-  // eq-sv : { t : dernière copie, h : contenu copié, e : échec, r : dernier rappel, i : { copie : [projets] } }
-  const memo = () => ({ t: 0, h: '', e: 0, r: 0, i: {}, ...lit('eq-sv', {}) }), note = o => ecrit('eq-sv', { ...memo(), ...o });
+  // eq-sv : { t : dernière copie, h : contenu copié, e : échec, r : dernier rappel, i : { copie : [projets] }, k : { copie : [meubles et objets du catalogue] } }
+  const memo = () => ({ t: 0, h: '', e: 0, r: 0, i: {}, k: {}, ...lit('eq-sv', {}) }), note = o => ecrit('eq-sv', { ...memo(), ...o });
 
   // ---------- rangement des copies : ecrire -> identifiant, liste -> [{ id, t, o }] ----------
   let fin = null;
@@ -31,7 +31,7 @@ const Sauve = window.Sauve = (() => {
   // garde les 7 derniers jours, puis une copie par semaine pendant 5 semaines ; la plus récente reste toujours
   const jour = t => new Date(t).toDateString(), sem = t => Math.floor((t / J1 + 3) / 7);
   async function range() {
-    const L = await liste(), now = Date.now(), js = new Set(), ss = new Set(), i = memo().i, g = {}; for (const [k, r] of L.entries()) { const j = jour(r.t), a = now - r.t, garde = !k || a < 2 * J1 || (a < 7 * J1 ? !js.has(j) : a < 42 * J1 && !ss.has(sem(r.t))); js.add(j); if (a >= 7 * J1) ss.add(sem(r.t)); if (garde) { if (i[r.id]) g[r.id] = i[r.id] } else await R.suppr(r.id) } note({ i: g });
+    const L = await liste(), now = Date.now(), js = new Set(), ss = new Set(), i = memo().i, K = memo().k, g = {}, gk = {}; for (const [k, r] of L.entries()) { const j = jour(r.t), a = now - r.t, garde = !k || a < 2 * J1 || (a < 7 * J1 ? !js.has(j) : a < 42 * J1 && !ss.has(sem(r.t))); js.add(j); if (a >= 7 * J1) ss.add(sem(r.t)); if (garde) { if (i[r.id]) g[r.id] = i[r.id]; if (K[r.id]) gk[r.id] = K[r.id] } else await R.suppr(r.id) } note({ i: g, k: gk });
   }
 
   // ---------- copie ----------
@@ -39,9 +39,9 @@ const Sauve = window.Sauve = (() => {
   const copier = force => cours ||= (async () => {
     try {
       if (saveT) await saveNow(); const { blob, index, eq } = await Atelier.copie(memo().h && !force ? h => h !== memo().h : null); if (!blob) { note({ v: Date.now(), e: 0 }); return 'pareil' } if (!eq.length) return 'vide';
-      const t = Date.now(), M = memo(), av = (await liste())[0], id = await R.ecrire(blob, t), ids = dessins(eq); note({ t, v: t, h: index, e: 0, i: { ...M.i, [id]: ids.map(p => p.id) } });
-      // la copie du jour est remplacée, sauf si elle contient un projet supprimé depuis
-      if (av && jour(av.t) === jour(t) && M.i[av.id]?.every(x => ids.some(p => p.id === x))) await R.suppr(av.id); await range(); return 'ok';
+      const t = Date.now(), M = memo(), av = (await liste())[0], id = await R.ecrire(blob, t), ids = dessins(eq), cat = Cat.tout(await libLoad()).map(x => x.id); note({ t, v: t, h: index, e: 0, i: { ...M.i, [id]: ids.map(p => p.id) }, k: { ...M.k, [id]: cat } });
+      // la copie du jour est remplacée, sauf si elle contient un projet ou un meuble du catalogue supprimé depuis
+      if (av && jour(av.t) === jour(t) && M.i[av.id]?.every(x => ids.some(p => p.id === x)) && (M.k[av.id] || []).every(x => cat.includes(x))) await R.suppr(av.id); await range(); return 'ok';
     } catch (e) { console.error(e); note({ e: Date.now() }); return 'echec' } finally { cours = null }
   })();
 
@@ -76,14 +76,15 @@ const Sauve = window.Sauve = (() => {
   // ---------- récupération ----------
   async function voir(txt) {
     const j = JSON.parse(txt), src = Array.isArray(j?.eq) ? j.eq : Array.isArray(j?.projets) ? j.projets : null; if (!src) throw new Error('format'); if (saveT) await saveNow();
-    const L = src.filter(p => okP(p) && /^[\w-]{3,60}$/.test(p.id)), biblio = L.filter(p => p.id === LIBID), D = dessins(L).sort((a, b) => U(b) - U(a)), ici = new Map((await Store.list()).map(p => [p.id, p])), autres = ['re', 'su', 'st'].some(k => j[k]?.length);
+    const L = src.filter(p => okP(p) && /^[\w-]{3,60}$/.test(p.id)), biblio = L.filter(p => p.id === LIBID), D = dessins(L).sort((a, b) => U(b) - U(a)), ici = new Map((await Store.list()).map(p => [p.id, p])), autres = ['re', 'su', 'st'].some(k => j[k]?.length), perdus = biblio[0] ? Cat.absents(biblio[0], await libLoad()) : [];
     const etat = p => { const o = ici.get(p.id); return !o ? 'absent' : U(o) === U(p) ? 'pareil' : U(o) > U(p) ? 'ancien' : 'recent' }, DIT = { absent: 'N’est plus dans l’application', pareil: 'Identique à votre projet actuel', ancien: 'Plus ancien que votre projet actuel', recent: 'Plus récent que votre projet actuel' }, manque = D.filter(p => etat(p) === 'absent');
-    $('#toast').classList.remove('on'); dialog('Récupérer', `<p class="hint">Rien n’est perdu en récupérant : si le projet existe encore, son état actuel est gardé dans « Versions ».</p>${manque.length || biblio.length || autres ? `<button class="b pri" data-k="tout" style="white-space:normal;max-width:100%">${manque.length ? `Récupérer tout ce qui manque (${pl(manque.length, 'projet')})` : autres ? 'Compléter chantiers, relevés et stock' : 'Compléter ma bibliothèque'}</button>` : ''}
+    $('#toast').classList.remove('on'); dialog('Récupérer', `<p class="hint">Rien n’est perdu en récupérant : si le projet existe encore, son état actuel est gardé dans « Versions ».</p>${manque.length || biblio.length || autres ? `<button class="b pri" data-k="tout" style="white-space:normal;max-width:100%">${manque.length ? `Récupérer tout ce qui manque (${pl(manque.length, 'projet')})` : autres ? 'Compléter chantiers, relevés et stock' : 'Compléter mon catalogue'}</button>` : ''}${biblio[0] ? `<div class="warn ok"><p><b>Mon catalogue de meubles</b></p><p>${pl(Cat.tout(biblio[0]).length, 'élément')} dans cette sauvegarde. ${perdus.length ? `${perdus.length > 1 ? 'Ne sont plus' : 'N’est plus'} dans votre catalogue : ${esc(perdus.slice(0, 6).map(x => x.name || x.n).join(', '))}${perdus.length > 6 ? '…' : ''}.` : 'Rien ne manque dans votre catalogue.'}</p>${perdus.length ? '<div class="row"><button class="b" data-k="cat">Les remettre dans mon catalogue</button></div>' : ''}</div>` : ''}
     <div class="vers">${D.map((p, i) => `<div>${okImg(p.thumb) ? `<img src="${p.thumb}" alt="">` : '<span class="ph"></span>'}<p><b>${esc(p.name)}</b><br>${esc(when(p.updated))}<br>${DIT[etat(p)]}</p>${etat(p) === 'pareil' ? '' : `<button class="b" data-i="${i}">${etat(p) === 'absent' ? 'Récupérer' : 'Revenir à cet état'}</button>`}</div>`).join('') || '<p>Aucun dessin dans cette sauvegarde.</p>'}</div>`, d => d.addEventListener('click', async e => {
       const b = e.target.closest('[data-k],[data-i]'); if (!b) return; d.close(); toast('Récupération…', 60000);
       try {
+        if (b.dataset.k === 'cat') { await Cat.reprendre(biblio[0]); toast('Votre catalogue est complété.', 5000, ['Voir', () => Cat.voir()]); return }
         if (b.dataset.i) { const id = await remettre(D[+b.dataset.i]); await openP(await Store.load(id)); return toast('Projet récupéré.') }
-        for (const p of manque) await remettre(p); await Atelier.rendre({ ...j, atelier: 1, eq: biblio, sup: null }); toast(manque.length ? pl(manque.length, 'projet') + (manque.length > 1 ? ' récupérés.' : ' récupéré.') : 'Tout a été complété.', 5000); gallery();
+        for (const p of manque) await remettre(p); if (perdus.length) await Cat.reprendre(biblio[0]); await Atelier.rendre({ ...j, atelier: 1, eq: biblio, sup: null }); toast(manque.length ? pl(manque.length, 'projet') + (manque.length > 1 ? ' récupérés.' : ' récupéré.') : 'Tout a été complété.', 5000); gallery();
       } catch (x) { console.error(x); toast('La récupération n’est pas allée au bout. Recommencez : ce qui est déjà récupéré le reste.', 7000) }
     }));
   }

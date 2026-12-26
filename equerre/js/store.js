@@ -68,12 +68,14 @@ const Store = (() => {
   const cmp = (a, b) => { if (!a || !b) return null; let x = false, y = false; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const d = (a[k] || 0) - (b[k] || 0); if (d > 0) x = true; if (d < 0) y = true } return x && y ? 'div' : x ? 'plus' : y ? 'moins' : 'egal' };
   const seen = {}, TAG = ' (copie de cet appareil)', forkName = n => n.includes(TAG) ? n : n + TAG;
   async function fork(r) { const nid = uid(), P = { ...clone(r.data), id: nid, name: forkName(r.name) }; await L.put({ ...r, id: nid, name: P.name, data: P, rev: null, dirty: true }); return nid }
+  // « Mon catalogue » n'est jamais mis en double : les deux versions sont réunies, meuble par meuble (catperso.js)
+  async function unite(id, r) { const c = await readDoc(base() + '/' + id); if (!c) return null; const v = { ...r.data.vv }; for (const k in c.P.vv || {}) v[k] = Math.max(v[k] || 0, c.P.vv[k]); const D = { ...Cat.unir(r.data, c.P), vv: v, updated: Math.max(+new Date(r.data.updated) || 0, +new Date(c.P.updated) || 0) }; await L.put(rec(id, D, true, c.rev)); return D }
   const rec = (id, c, dirty = false, rev = null) => ({ id, name: c.name, updated: c.updated, thumb: c.thumb, data: c, rev, dirty });
   async function pull(id, r) {                                                    // copie du compte -> appareil
     const c = await readDoc(base() + '/' + id); if (!c) return null; for (const k in c.P.imgs || {}) if (r?.data.imgs?.[k]?.src) c.P.imgs[k].src = r.data.imgs[k].src; if (r) await Hist.keep(r.data, 'Avant réception d’un autre appareil'); await L.put(rec(id, c.P, false, c.rev)); seen[id] = c.P.updated; return c.P;
   }
   async function check(id) {                                                      // deux appareils ont pu écrire en même temps
-    if (!CAP.db || !me || busy) return; const r = await L.get(id); if (!r || r.dirty) return; const m = await CAP.db.doc(base() + '/' + id).get(); if (!m.exists || m.metadata.fromCache || m.data().rev === r.rev) return;
+    if (!CAP.db || !me || busy) return; const r = await L.get(id); if (!r || r.dirty) return; const m = await CAP.db.doc(base() + '/' + id).get(); if (!m.exists || m.metadata.fromCache || m.data().rev === r.rev) return; if (id === LIBID) { await unite(id, r); return push(id) }
     const c = cmp(r.data.vv, m.data().vv); if (c === 'plus') { await L.put({ ...r, rev: m.data().rev, dirty: true }); return push(id) }
     if (c === 'div') { const nid = await fork(r); await pull(id, r); window.onConflict?.(id, nid); return push(nid) } return 'nouveau';
   }
@@ -86,7 +88,7 @@ const Store = (() => {
       const r = await L.get(id); if (!r || !r.dirty) return;
       const cur = await CAP.db.doc(base() + '/' + id).get();
       if (cur.metadata.fromCache) throw new Error('hors ligne');
-      const stamp = r.updated;
+      if (id === LIBID && cur.exists && cur.data().rev !== r.rev && await unite(id, r)) { again.add(id); return } const stamp = r.updated;
       const rel = cur.exists && cur.data().rev !== r.rev ? cmp(r.data.vv, cur.data().vv) || 'div' : 'plus'; if (rel === 'moins' || rel === 'egal') { await pull(id, r); window.onNewer?.(id); return }
       if (rel === 'div') {                              // modifié ailleurs : on garde les deux
         const nid = await fork(r); await pull(id, r); window.onConflict?.(id, nid); again.add(nid); return;
@@ -115,7 +117,7 @@ const Store = (() => {
       const r = await L.get(id);
       if (this.cloud && !(r && r.dirty)) try {
         const m = await CAP.db.doc(base() + '/' + id).get();
-        if (m.exists && m.data().rev !== r?.rev) { const c = r && cmp(r.data.vv, m.data().vv); if (c === 'plus') { await L.put({ ...r, rev: m.data().rev, dirty: true }); setTimeout(() => push(id), 500) } else { if (c === 'div') { const nid = await fork(r); setTimeout(() => push(nid), 500); toast('Ce projet a été modifié sur deux appareils. Les deux versions sont dans vos projets.', 8000) } const p = await pull(id, r); if (p) return p } }
+        if (m.exists && m.data().rev !== r?.rev) { if (r && id === LIBID) { const D = await unite(id, r); if (D) { setTimeout(() => push(id), 500); return D } } const c = r && cmp(r.data.vv, m.data().vv); if (c === 'plus') { await L.put({ ...r, rev: m.data().rev, dirty: true }); setTimeout(() => push(id), 500) } else { if (c === 'div') { const nid = await fork(r); setTimeout(() => push(nid), 500); toast('Ce projet a été modifié sur deux appareils. Les deux versions sont dans vos projets.', 8000) } const p = await pull(id, r); if (p) return p } }
       } catch (e) { if (!r) throw e }
       if (r) seen[id] = r.updated; return r?.data || null;
     },
