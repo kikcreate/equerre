@@ -63,8 +63,9 @@ class Dwg {
   circ(x, y, r, o = {}) { this.o.push({ k: 'c', x, y, r, w: .3, c: '#111', L: 'TRAITS', ...o }); return this }
   img(x, y, w, h, jpg) { this.o.push({ k: 'i', x, y, w, h, jpg }); return this }
   // cote : off = décalage (mm papier) perpendiculaire au segment, signe = côté
-  dim(x1, y1, x2, y2, off, txt, ed) {
-    const S = this.S, l = Math.hypot(x2 - x1, y2 - y1); if (l < .5) return this;
+  dim(x1, y1, x2, y2, off, txt, ed, kk) {
+    const S = this.S, l = Math.hypot(x2 - x1, y2 - y1); if (l < .5) return this; let ck = '';
+    if (this.cv && ed) { const C = this.cv; ck = kk ?? Cb.key(ed); if (ck) { ck = C.v + '/' + ck; const n = C.n[ck] = (C.n[ck] || 0) + 1; if (n > 1) ck += '#' + n; if (C.h?.[ck]) return this; if (C.m?.[ck] !== undefined) off = C.m[ck] / S } }   // cote masquée ou déplacée (cotes-outils.js)
     const ux = (x2 - x1) / l, uy = (y2 - y1) / l, nx = -uy * off * S, ny = ux * off * S, sg = Math.sign(off) || 1, C = { c: '#c4301c', L: 'COTES' };
     const a = [x1 + nx, y1 + ny], b = [x2 + nx, y2 + ny], e = 1.2 * S;
     const ex = -uy * sg, ey = ux * sg;
@@ -74,7 +75,7 @@ class Dwg {
     let r = Math.atan2(uy, ux) * 180 / Math.PI; if (r > 90.01) r -= 180; if (r <= -89.99) r += 180;
     const rr = r * Math.PI / 180, t = txt ?? fr(l), z = 2.5 * S;
     let mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    this.text(mx + Math.sin(rr) * z * .4, my - Math.cos(rr) * z * .4, t, 2.5, { r, c: '#c4301c', L: 'COTES', ed });
+    this.text(mx + Math.sin(rr) * z * .4, my - Math.cos(rr) * z * .4, t, 2.5, { r, c: '#c4301c', L: 'COTES', ed, ...(ck ? { ck, seg: [x1, y1, x2, y2] } : {}) });
     return this;
   }
   add(d, dx = 0, dy = 0) {

@@ -18,10 +18,11 @@ import java.util.*;
 public class Main extends Activity {
   static final String HOST = "equerre.local", HOME = "https://" + HOST + "/index.html";
   static final int PICK = 1, SHOT = 2, COMMUN = 3, VOIX = 4, PIECE = 393216;
+  static final String SAUVES = "Download/Equerre/Sauvegardes/";
   static final Uri DOWNLOADS = Uri.parse("content://media/external/downloads"), IMAGES = Uri.parse("content://media/external/images/media");
   WebView web; ValueCallback<Uri[]> wait; Uri shot, last; String lastMime = "", got = "";
   Maj maj;
-  volatile byte[] commun = new byte[0];
+  volatile byte[] commun = new byte[0], copie = new byte[0];
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
@@ -154,6 +155,43 @@ public class Main extends Activity {
         } catch (Exception e) { } finally { t.delete(); }
         js("window.Atelier&&Atelier.fini(" + ok + ")");
       } }.start();
+    }
+    // Sauvegardes datées dans Téléchargements : elles restent quand l'application est désinstallée. Seules les copies faites par cette installation sont listées.
+    @JavascriptInterface public void sauveEcrire(final String id, final String name) {
+      new Thread() { @Override public void run() {
+        Uri u = null; File t = tmp(id); String fait = "";
+        try {
+          ContentValues v = new ContentValues(); v.put("_display_name", name.replace('/', '-')); v.put("mime_type", "application/json"); v.put("relative_path", SAUVES); v.put("is_pending", 1); u = getContentResolver().insert(DOWNLOADS, v);
+          InputStream i = new FileInputStream(t); try { OutputStream o = getContentResolver().openOutputStream(u); byte[] b = new byte[65536]; int n; try { while ((n = i.read(b)) > 0) o.write(b, 0, n); } finally { o.close(); } } finally { i.close(); }
+          ContentValues w = new ContentValues(); w.put("is_pending", 0); getContentResolver().update(u, w, null, null); fait = u.getLastPathSegment();
+        } catch (Exception e) { if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception x) { } } finally { t.delete(); }
+        js("window.Sauve&&Sauve.fini(" + org.json.JSONObject.quote(fait) + ")");
+      } }.start();
+    }
+    @JavascriptInterface public String sauveListe() {
+      org.json.JSONArray l = new org.json.JSONArray();
+      try {
+        Cursor c = getContentResolver().query(DOWNLOADS, new String[]{"_id", "_size", "date_added"}, "relative_path=?", new String[]{SAUVES}, null);
+        try { while (c.moveToNext()) l.put(new org.json.JSONObject().put("id", c.getString(0)).put("o", c.getLong(1)).put("t", c.getLong(2) * 1000)); } finally { c.close(); }
+      } catch (Exception e) { }
+      return l.toString();
+    }
+    /** L'adresse d'une copie, seulement si elle est bien dans le dossier des sauvegardes. */
+    Uri sauve(String id) throws IOException {
+      Uri u = Uri.withAppendedPath(DOWNLOADS, String.valueOf(Long.parseLong(id))); Cursor c = getContentResolver().query(u, new String[]{"relative_path"}, null, null, null);
+      try { if (c == null || !c.moveToFirst() || !SAUVES.equals(c.getString(0))) throw new IOException("Absente"); } finally { if (c != null) c.close(); } return u;
+    }
+    @JavascriptInterface public void sauveSuppr(String id) { try { getContentResolver().delete(sauve(id), null, null); } catch (Exception e) { } }
+    @JavascriptInterface public void sauveLire(final String id) {
+      new Thread() { @Override public void run() {
+        String ok = "";
+        try { InputStream s = getContentResolver().openInputStream(sauve(id)); ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; try { while ((n = s.read(b)) > 0) o.write(b, 0, n); } finally { s.close(); } copie = o.toByteArray(); ok = "1"; } catch (Exception | OutOfMemoryError e) { copie = new byte[0]; }
+        js("window.Sauve&&Sauve.fini('" + ok + "')");
+      } }.start();
+    }
+    @JavascriptInterface public String sauvePart(int i) {
+      byte[] c = copie; long d = (long) i * PIECE; if (i < 0 || d >= c.length) { copie = new byte[0]; return ""; }
+      return Base64.encodeToString(c, (int) d, Math.min(PIECE, c.length - (int) d), Base64.NO_WRAP);
     }
     /** Numéro composé sans lancer l'appel, et itinéraire ; rien d'autre. */
     @JavascriptInterface public void ouvrir(String u) {

@@ -77,9 +77,9 @@ function splitAt(f, path, s, z1) {
 function wallCols(f) { if (f.tree?.s === 'c') { const base = f.tree.k.map(k => ({ ...k, z: null })), n = clamp(Math.ceil(f.W / 850), base.length, 8); f.tree.k = Array.from({ length: n }, (_, i) => clone(base[i % base.length])) } }
 
 // ---------- saisie directe d'une cote ----------
-function coteEd(box, x, y, val, cb) {
-  $('.cote')?.remove(); const i = document.createElement('input'); i.className = 'cote'; i.value = val; i.setAttribute('inputmode', /[×x]/.test(val) ? 'text' : 'decimal'); i.setAttribute('aria-label', 'Nouvelle cote'); const w = Math.max(110, 40 + String(val).length * 11), r = box.getBoundingClientRect(); i.style.cssText = `width:${w}px;left:${clamp(x - w / 2, 6, Math.max(6, r.width - w - 6))}px;top:${clamp(y - 24, 6, Math.max(6, r.height - 54))}px`; box.append(i); let dn = false;
-  const end = ok => { if (dn) return; dn = true; const v = i.value; i.remove(); if (ok && v.trim() && v !== String(val)) cb(v) }; i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false) }); i.addEventListener('blur', () => end(true)); for (const n of ['pointerdown', 'click']) i.addEventListener(n, e => e.stopPropagation()); setTimeout(() => { i.focus(); i.select() }, 30);
+function coteEd(box, x, y, val, cb, acts) {
+  $('.cote')?.remove(); const i = document.createElement('input'); i.className = 'cote'; i.value = val; i.setAttribute('inputmode', /[×x]/.test(val) ? 'text' : 'decimal'); i.setAttribute('aria-label', 'Nouvelle cote'); const w = Math.max(110, 40 + String(val).length * 11), r = box.getBoundingClientRect(); i.style.cssText = `width:${w}px;left:${clamp(x - w / 2, 6, Math.max(6, r.width - w - 6))}px;top:${clamp(y - 24, 6, Math.max(6, r.height - 54))}px`; box.append(i); let dn = false; const br = acts?.length ? Cb.bar(box, x, y, acts, () => end(false)) : null;
+  const end = ok => { if (dn) return; dn = true; const v = i.value; i.remove(); if (br?.isConnected) Cb.shut(); if (ok && v.trim() && v !== String(val)) cb(v) }; i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false) }); i.addEventListener('blur', () => end(true)); for (const n of ['pointerdown', 'click']) i.addEventListener(n, e => e.stopPropagation()); setTimeout(() => { i.focus(); i.select() }, 30);
 }
 const hotHit = (L, p, px) => { let b = null; for (const e of L) { const a = -(e.r || 0) * Math.PI / 180, dx = p[0] - e.x, dy = p[1] - e.y + e.z * .35 * Math.cos(a), x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a), w = textW(e.s, e.z) / 2 + 9 * px, h = Math.max(e.z * .7, 15 * px), k = Math.max(Math.abs(x) / w, Math.abs(y) / h); if (k < 1 && (!b || k < b.k)) b = { k, e } } return b?.e || null };
 
@@ -146,9 +146,12 @@ let traceOn = false; const Dir = (() => {
     up(e) {
       if (!g) return false; const G = g; g = null; clearInterval(tm); const f = F0(); if (e.type === 'pointercancel') { if (G.mv) { setHud(''); hist(H.u, H.r) } else drawM(); return true }
       if (G.k) { setHud(''); if (G.mv) after(); return true } if (G.tr) { trace(f, G.tr); return true }
-      if (G.t) { const t = G.t, k = msvgV.k, v = t.ed; coteEd($('#mview'), (t.x - msvgV.vb[0]) * k, (t.y - msvgV.vb[1]) * k, t.s, s => { const z = dims3(s); if (!z.length || z.some(q => !(q >= 0))) return toast('Tapez une mesure, par exemple 600 ou 60 cm.'); edit(() => { const f = F0(); if (v[0] === 'z') setZ(f, [+v.slice(2)], z[0], 'c'); else if (v[0] === 'c') { const p = v.length > 2 ? v.slice(2).split('.').map(Number) : []; setZ(f, p, z[0], 'c'); if (z[1] > 0) setZ(f, p, z[1], 'r') } else if (v === 'bh') f.bh = clamp(z[0], ...LIM.bh); else set(f, v, z[0]) }) }) } return true;
-    }
+      if (G.t) ask(G.t); return true;
+    },
+    ask, near: w => pts(F0()).some(h => Math.hypot(h[1] - w[0], h[2] - w[1]) < 20 / msvgV.k)
   };
+  // taper la valeur d'une cote du dessin
+  function ask(t, A) { const k = msvgV.k, v = t.ed; coteEd($('#mview'), (t.x - msvgV.vb[0]) * k, (t.y - msvgV.vb[1]) * k, t.s, s => { const z = dims3(s); if (!z.length || z.some(q => !(q >= 0))) return toast('Tapez une mesure, par exemple 600 ou 60 cm.'); edit(() => { const f = F0(); if (v[0] === 'z') setZ(f, [+v.slice(2)], z[0], 'c'); else if (v[0] === 'c') { const p = v.length > 2 ? v.slice(2).split('.').map(Number) : []; setZ(f, p, z[0], 'c'); if (z[1] > 0) setZ(f, p, z[1], 'r') } else if (v === 'bh') f.bh = clamp(z[0], ...LIM.bh); else set(f, v, z[0]) }) }, A) }
   function trace(f, L) {                                                          // vertical : séparation, horizontal : traverse, en biais : sous-pente
     const a = L[0], b = L.at(-1), dx = b[0] - a[0], dy = b[1] - a[1], px = 1 / msvgV.k; if (Math.hypot(dx, dy) < 34 * px) { drawM(); return toast('Tracez un trait plus long dans une case.') } const m = [(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2], C = Bcache(f).cells.filter(c => c.leaf).find(c => m[0] > c.x0 && m[0] < c.x1 && m[1] > c.y0 && m[1] < Math.max(c.y1, 0)), v = Math.abs(dy) > 2.4 * Math.abs(dx), h = Math.abs(dx) > 2.4 * Math.abs(dy);
     if (v || h) { if (!C) { drawM(); return toast('Tracez à l’intérieur d’une case.') } const z = v ? m[0] - C.x0 - f.th / 2 : C.y1 - m[1] - f.th / 2, tot = v ? C.x1 - C.x0 : C.y1 - C.y0; if (z < 40 || tot - z - f.th < 40) { drawM(); return toast('Trop près du bord : laissez au moins 40 mm.') } edit(() => { selC = splitAt(f, C.path, v ? 'c' : 'r', Math.round(z)) }); return toast(v ? 'Séparation ajoutée.' : 'Traverse ajoutée.') }

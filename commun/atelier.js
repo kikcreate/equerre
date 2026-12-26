@@ -130,5 +130,8 @@ const Atelier = window.Atelier = (() => {
   const parHash = () => { const h = location.hash.slice(1); if (APPS[h] && h !== ici()) ouvrir(h) }; addEventListener('hashchange', parHash); setTimeout(parHash, 0);
   if (window.claude?.use) (async () => { try { const [db, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), me = u && await u.id(); if (db && me) await Sup.relie(db, me) } catch { } })();
   if (N?.communNom) { setTimeout(() => synchro(), 3500); document.addEventListener('visibilitychange', () => setTimeout(() => synchro(), document.hidden ? 0 : 800)) }
-  return { ouvrir, menu, signale() { cadres.suivi?.then(w => w.Atl.change?.(), () => { }) }, appel, appareils, synchro, Sup, get ici() { return ici() }, fini: ok => { const f = fin; fin = null; f?.(!!ok) }, choisi: () => { toast('Synchronisation…', 60000); synchro(true) } };
+  // sauvegardes automatiques (js/sauve.js) : tout l'atelier dans un fichier, si change(contenu) le demande ; rendre() complète sans jamais supprimer ni reprendre les suppressions du fichier
+  async function copie(change) { const W = await toutes(), i = await index(W), h = i.length + '-' + [...i].reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0) | 0, 7); return change && !change(h) ? {} : { blob: await fabriquer(W), index: h, eq: await Store.list() } }
+  const rendre = async j => absorber(j, await toutes());
+  return { copie, rendre, get commun() { return auto() }, get etat() { return etatSync() }, ouvrir, menu, signale() { cadres.suivi?.then(w => w.Atl.change?.(), () => { }) }, appel, appareils, synchro, Sup, get ici() { return ici() }, fini: ok => { const f = fin; fin = null; f?.(!!ok) }, choisi: () => { toast('Synchronisation…', 60000); synchro(true) } };
 })();

@@ -227,7 +227,7 @@ function dwgFront(B, S, o = {}) {
   if (!o.fronts) for (const c of B.cells) if (c.leaf && c.node.c === 'tiroirs') { const n = c.node.n || 1, h = (c.y1 - c.y0) / n; for (let i = 0; i < n; i++) d.poly(flip(clipL(R(c.x0 + 8, c.x1 - 8, c.y0 + i * h + 8, c.y0 + (i + 1) * h - 8), slopes(f))), { w: .18, dash: [1.5, 1] }) }
   if (o.fronts) for (const p of B.parts) if (p.mv && (p.mv.t === 'p' || p.mv.t === 'a' || p.mv.t === 'b') && !p.deco) { const b = bb(p.poly), my = (b.y0 + b.y1) / 2, mx = (b.x0 + b.x1) / 2, q = p.mv.t === 'a' ? [[b.x0, -b.y0], [mx, -b.y1], [b.x1, -b.y0]] : p.mv.t === 'b' ? [[b.x0, -b.y1], [mx, -b.y0], [b.x1, -b.y1]] : p.mv.d < 0 ? [[b.x1, -b.y0], [b.x0, -my], [b.x1, -b.y1]] : [[b.x0, -b.y0], [b.x1, -my], [b.x0, -b.y1]]; if (!p.biais) d.poly(q, { w: .13, dash: [2, 1.2], open: 1, c: '#555555' }) }
   if (o.dims) {
-    d.dim(0, 0, f.W, 0, 14, fr(f.W), 'W'); d.dim(0, -(f.sl ? f.sl.low : f.H), 0, 0, 14, fr(f.sl ? f.sl.low : f.H), f.sl ? 'sl.low' : 'H'); d.dim(f.W, 0, f.W, -(f.sr ? f.sr.low : f.H), 14, fr(f.sr ? f.sr.low : f.H), f.sr ? 'sr.low' : 'H');
+    cvOf(d, f, 'fac'); d.dim(0, 0, f.W, 0, 14, fr(f.W), 'W'); d.dim(0, -(f.sl ? f.sl.low : f.H), 0, 0, 14, fr(f.sl ? f.sl.low : f.H), f.sl ? 'sl.low' : 'H'); d.dim(f.W, 0, f.W, -(f.sr ? f.sr.low : f.H), 14, fr(f.sr ? f.sr.low : f.H), f.sr ? 'sr.low' : 'H');
     if (f.sl) d.dim(0, -f.H, f.sl.run, -f.H, -7, fr(f.sl.run), 'sl.run'); if (f.sr) d.dim(f.W - f.sr.run, -f.H, f.W, -f.H, -7, fr(f.sr.run), 'sr.run'); if (f.sl && f.sr) d.dim(0, 0, 0, -f.H, -22, fr(f.H), 'H');
     if (f.kind === 'caisson') {
       const root = B.cells[0]; if (root?.node.s === 'c') B.cells.filter(c => c.path.length === 1).forEach(c => d.dim(c.x0, 0, c.x1, 0, 7, fr(c.x1 - c.x0, 1), 'z:' + c.path[0]));
@@ -237,6 +237,7 @@ function dwgFront(B, S, o = {}) {
   if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, o.fronts ? 'fac' : 'int', o);
   return d;
 }
+const cvOf = (d, f, v) => { if (typeof Cb !== 'undefined') d.cv = Cb.cv(f.cv, v) };      // cotes masquées ou déplacées ; absent du moteur de Stock
 function dwgSide(B, S, o = {}) {                                                  // coupe verticale, façade à gauche
   if (B.f.kind === 'libre') return dwgAsm(B, S, o, 1);
   const { f } = B, d = new Dwg(S), c = B.cells.filter(c => c.leaf).sort((a, b) => (b.y1 - b.y0) - (a.y1 - a.y0))[0], xs = c ? (c.x0 * .55 + c.x1 * .45) : f.W / 2, D = f.D + (f.wt ? +f.ov || 0 : 0);
@@ -244,7 +245,7 @@ function dwgSide(B, S, o = {}) {                                                
   const far = B.parts.filter(p => !p.deco && p.or === 'v' && p.cat === 'corps'); if (far.length) { const p = far.sort((a, b) => bb(b.poly).y1 - bb(a.poly).y1)[0], b = bb(p.poly); d.rect(D - p.z1, -b.y1, p.z1 - p.z0, b.y1 - b.y0, { f: '#ffffff', w: .18 }) }
   if (f.kind === 'table') B.parts.forEach(p => { const b = bb(p.poly); d.rect(D - p.z1, -b.y1, p.z1 - p.z0, b.y1 - b.y0, { f: matC(p.m), w: .25 }) });
   else for (const p of B.parts) { const y = cut(p); if (y) d.rect(D - p.z1, -y[1], p.z1 - p.z0, y[1] - y[0], { f: p.metal ? '#9a9da0' : shade(matC(p.m), .86), w: .35 }) }
-  if (o.dims) { d.dim(0, 0, D, 0, 8, fr(D), 'D'); d.dim(D, 0, D, -f.H, 8, fr(f.H), 'H'); if (f.kind === 'caisson' && f.base !== 'sol') d.dim(0, -f.bh, 0, 0, 7, fr(f.bh), 'bh') }
+  if (o.dims) { cvOf(d, f, 'cote'); d.dim(0, 0, D, 0, 8, fr(D), 'D'); d.dim(D, 0, D, -f.H, 8, fr(f.H), 'H'); if (f.kind === 'caisson' && f.base !== 'sol') d.dim(0, -f.bh, 0, 0, 7, fr(f.bh), 'bh') }
   if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, 'cote', o);
   return d;
 }
@@ -253,7 +254,7 @@ function dwgTop(B, S, o = {}) {                                                 
   const { f } = B, d = new Dwg(S), c = B.cells.filter(c => c.leaf)[0], ys = f.kind === 'table' ? 1 : c ? c.y0 + Math.min(120, (c.y1 - c.y0) / 3) : f.H / 2;
   if (f.kind === 'table') d.rect(0, 0, f.W, f.D, { f: matC(f.mat), w: .35 });
   for (const p of B.parts) { const q = p.poly, x = []; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if ((a[1] <= ys) !== (b[1] <= ys)) x.push(a[0] + (b[0] - a[0]) * (ys - a[1]) / (b[1] - a[1])) }); if (x.length > 1) { const a = Math.min(...x), b = Math.max(...x); d.rect(a, p.z0, b - a, p.z1 - p.z0, { f: p.metal ? '#9a9da0' : shade(matC(p.m), .86), w: f.kind === 'table' ? .18 : .35, dash: f.kind === 'table' ? [1.5, 1] : undefined }) } }
-  if (o.dims) { d.dim(0, f.D, f.W, f.D, 8, fr(f.W), 'W'); d.dim(f.W, f.D, f.W, 0, 8, fr(f.D), 'D') }
+  if (o.dims) { cvOf(d, f, 'haut'); d.dim(0, f.D, f.W, f.D, 8, fr(f.W), 'W'); d.dim(f.W, f.D, f.W, 0, 8, fr(f.D), 'D') }
   if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, 'haut', o);
   return d;
 }
@@ -261,7 +262,7 @@ function dwgTop(B, S, o = {}) {                                                 
 function dwgAsm(B, S, o, v) {                                                     // assemblage vu de côté (1) ou de dessus (2)
   const { f, off } = B, d = new Dwg(S), key = v === 1 ? 0 : 1, L = f.parts.map(p => ({ p, z: Asm.bbx([p]).b[key] })).sort((a, b) => a.z - b.z);
   for (const { p } of L) { const O = Asm.outline(p, v === 1 ? 2 : 0, v === 1 ? 1 : 2, key, off), Z = l => l.map(q => v === 1 ? [f.D - q[0], -q[1]] : q); d.poly(Z(O), { h: O.h?.map(Z), f: matC(p.m), w: .25 }) }
-  if (o.dims) { if (v === 1) { d.dim(0, 0, f.D, 0, 12, fr(f.D)); d.dim(f.D, 0, f.D, -f.H, 12, fr(f.H)) } else { d.dim(0, f.D, f.W, f.D, 12, fr(f.W)); d.dim(f.W, f.D, f.W, 0, 12, fr(f.D)) } } if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, v === 1 ? 'cote' : 'haut', o); return d;
+  if (o.dims) { cvOf(d, f, v === 1 ? 'cote' : 'haut'); if (v === 1) { d.dim(0, 0, f.D, 0, 12, fr(f.D), 'D'); d.dim(f.D, 0, f.D, -f.H, 12, fr(f.H), 'H') } else { d.dim(0, f.D, f.W, f.D, 12, fr(f.W), 'W'); d.dim(f.W, f.D, f.W, 0, 12, fr(f.D), 'D') } } if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, v === 1 ? 'cote' : 'haut', o); return d;
 }
 
 // ---------- débit ----------
@@ -302,20 +303,20 @@ const MURT = {
   placom: ['Plaque de plâtre, dans les montants', 25, 'Vis de 5 × 60 mm dans chaque montant', 'Avant-trou de 3 mm dans le montant', 600],
   bois: ['Bois ou ossature bois', 40, 'Vis à bois 5 × 60 mm', 'Avant-trou de 3 mm', 100]
 };
-const MURS = { bas: ['Posé au sol, retenu en haut', 'Des équerres empêchent le meuble de basculer. Le sol porte le poids.'], rail: ['Suspendu, rail et boîtiers réglables', 'Un rail vissé au mur, deux boîtiers dans le haut du meuble. Le réglage se fait après la pose.'], tass: ['Suspendu, tasseau biseauté', 'Deux tasseaux coupés à 45° : l’un au mur, l’autre derrière le meuble. Prévoyez un vide de leur épaisseur derrière le meuble.'], equ: ['Suspendu, consoles visibles', 'Des équerres ou consoles sous le meuble, pour une étagère simple.'] };
+const MURS = { bas: ['Posé au sol, retenu en haut', 'Des équerres empêchent le meuble de basculer. Le sol porte le poids.'], rail: ['Suspendu, rail et boîtiers réglables', 'Un rail vissé au mur, deux boîtiers dans le haut du meuble. Le réglage se fait après la pose.'], tass: ['Suspendu, tasseau biseauté', 'Deux tasseaux coupés à 45° : l’un au mur, l’autre derrière le meuble. Prévoyez un vide de leur épaisseur derrière le meuble.'], tige: ['Suspendu, supports invisibles à tige', 'Une platine se visse au mur, sa tige entre dans l’épaisseur de la tablette. Rien ne se voit. Pour une tablette d’au moins 25 mm d’épaisseur et 300 mm de profondeur au plus.'], serr: ['Suspendu, plaquettes à trou de serrure', 'Des plaquettes noyées au dos du meuble s’accrochent sur des vis laissées en saillie. Invisible, pour un petit meuble léger.'], equ: ['Suspendu, consoles visibles', 'Des équerres ou consoles sous le meuble, pour une étagère simple.'] };
 const rhoM = m => { const n = MATS[m]?.n || ''; return /MDF|stratif|m[ée]lamin/i.test(n) ? 720 : /verre|miroir/i.test(n) ? 2500 : /laiton|acier|m[ée]tal|inox|cuivre/i.test(n) ? 7850 : /alu/i.test(n) ? 2700 : /marbre|pierre|granit|quartz|b[ée]ton|c[ée]ram|terrazzo/i.test(n) ? 2600 : /^pin|sapin|[ée]pic/i.test(n) ? 500 : 690 };
 const poidsB = B => B.parts.reduce((s, p) => p.deco ? s : s + (p.cyl ? Math.PI / 4 * p.e * p.e * p.L : p.L * p.l * p.e) / 1e9 * rhoM(p.m) * (p.metal && p.cyl ? .3 : 1), 0);
 const murKg = f => Math.max(5, Math.round(Math.max(f.W * f.H * f.D / 1e9 * 200, f.W / 1000 * 20) / 5) * 5);
 function murCalc(B) {
-  const f = B.f, m = f.mur; if (!m) return null; let M = MURT[m.t] || MURT.beton; const hang = m.s !== 'bas' && !!MURS[m.s], own = poidsB(B), kg = m.kg ?? murKg(f), G = own + kg, arm = m.s === 'equ' ? Math.max(80, f.D * .7) : Math.max(60, f.H - 60), T = hang ? G * f.D / 2 / arm : 30, V = hang ? G : 0, F = Math.hypot(T, V);
-  const mg = Math.min(80, f.W / 6), span = f.W - 2 * mg, max = m.t === 'placom' ? Math.max(1, Math.floor(f.W / 600)) : Math.floor(span / M[4]) + 1, min = m.s === 'equ' || !hang ? Math.max(2, Math.ceil(span / 900) + 1) : Math.max(2, Math.ceil(span / 600) + 1); let need = Math.ceil(F / M[1] - 1e-6), alt = false;
+  const f = B.f, m = f.mur; if (!m) return null; let M = MURT[m.t] || MURT.beton; const hang = m.s !== 'bas' && !!MURS[m.s], own = poidsB(B), kg = m.kg ?? murKg(f), G = own + kg, arm = m.s === 'equ' ? Math.max(80, f.D * .7) : m.s === 'tige' ? 60 : Math.max(60, f.H - 60), T = hang ? G * f.D / 2 / arm : 30, V = hang ? G : 0, F = Math.hypot(T, V);
+  const mg = Math.min(80, f.W / 6), span = f.W - 2 * mg, max = m.t === 'placom' ? Math.max(1, Math.floor(f.W / 600)) : Math.floor(span / M[4]) + 1, min = m.s === 'tige' ? Math.max(2, Math.ceil(span / 450) + 1) : m.s === 'equ' || !hang ? Math.max(2, Math.ceil(span / 900) + 1) : Math.max(2, Math.ceil(span / 600) + 1); let need = Math.ceil(F / M[1] - 1e-6), alt = false;
   if (need > max && M[5]) { alt = true; M = [M[0], M[5][0], M[5][1], M[5][2], M[4]]; need = Math.ceil(F / M[1] - 1e-6) }
-  const auto = Math.min(Math.max(need, m.t === 'placom' ? Math.min(max, 2) : min), Math.max(max, 1)), n = m.n >= 1 ? m.n : auto, y = m.s === 'equ' ? Math.max(20, f.H / 2) : f.H - (m.s === 'tass' ? 70 : m.s === 'rail' ? 45 : 30), X = m.t === 'placom' && n <= max ? Array.from({ length: n }, (_, i) => f.W / 2 + (i - (n - 1) / 2) * 600) : n === 1 ? [f.W / 2] : Array.from({ length: n }, (_, i) => mg + span * i / (n - 1));
+  const auto = Math.min(Math.max(need, m.t === 'placom' ? Math.min(max, 2) : min), Math.max(max, 1)), n = m.n >= 1 ? m.n : auto, y = m.s === 'equ' ? Math.max(20, f.H / 2) : m.s === 'tige' ? r1(f.H / 2) : f.H - (m.s === 'tass' ? 70 : m.s === 'rail' ? 45 : 30), X = m.t === 'placom' && n <= max ? Array.from({ length: n }, (_, i) => f.W / 2 + (i - (n - 1) / 2) * 600) : n === 1 ? [f.W / 2] : Array.from({ length: n }, (_, i) => mg + span * i / (n - 1));
   return { M, hang, own, kg, G, T, V, per: F / n, cap: M[1], n, auto, need, max, alt, ok: need <= n && (n < 2 || span / (n - 1) >= M[4] - 1 || m.t === 'placom' && n <= max), pts: X.map(x => [r1(x), r1(y)]) };
 }
 function murHw(B) {
-  const c = murCalc(B); if (!c) return []; const f = B.f, s = f.mur.s, o = []; if (s === 'rail') o.push([`Rail de suspension, ${fr(f.W - 20)} mm`, 1, 'pce'], ['Boîtiers de suspension réglables, gauche et droit', 1, 'paire']); else if (s === 'tass') o.push([`Tasseaux biseautés à 45°, ${fr(f.W - 40)} mm`, 2, 'pce']); else o.push([s === 'equ' ? 'Consoles ou équerres d’étagère' : 'Équerres de fixation au mur', c.n, 'pce']);
-  o.push([c.M[2], s === 'equ' ? c.n * 2 : c.n, 'pce']); return o;
+  const c = murCalc(B); if (!c) return []; const f = B.f, s = f.mur.s, o = []; if (s === 'rail') o.push([`Rail de suspension, ${fr(f.W - 20)} mm`, 1, 'pce'], ['Boîtiers de suspension réglables, gauche et droit', 1, 'paire']); else if (s === 'tass') o.push([`Tasseaux biseautés à 45°, ${fr(f.W - 40)} mm`, 2, 'pce']); else o.push([s === 'tige' ? 'Supports invisibles à tige, avec platine' : s === 'serr' ? 'Plaquettes d’accroche à trou de serrure' : s === 'equ' ? 'Consoles ou équerres d’étagère' : 'Équerres de fixation au mur', c.n, 'pce']);
+  o.push([c.M[2], s === 'equ' || s === 'tige' ? c.n * 2 : c.n, 'pce']); return o;
 }
 function hardware(Bs) {
   const s = { ch: 0, taq: 0, poi: 0, pieds: 0, verin: 0, coul: {}, tr: [], rail: [] };
