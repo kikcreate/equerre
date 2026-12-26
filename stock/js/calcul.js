@@ -42,7 +42,7 @@ function metresChant(p) {                                                       
   for (const x of p.p) { if (x.s || !x.ch || /^mdf/.test(x.m) || x.m === 'pin') continue; const a = /4 c/.test(x.ch) ? [2, 2] : [+(x.ch.match(/(\d) ?L/)?.[1] || 0), +(x.ch.match(/(\d) ?l/)?.[1] || 0)], m = (a[0] * x.L + a[1] * x.l) / 1000 * x.q * qMeuble(p, x.f); if (m) { const n = `Chant ${mat(x.m).n}, pour ${fr(x.e, 1)} mm`; M[n] = (M[n] || 0) + m } }
   return Object.entries(M).map(([n, m]) => [n, Math.ceil(m * k), 'm']);
 }
-function fournitures(p) { const M = new Map(), plus = (n, q, u) => { const e = M.get(n); e ? e[1] += q : M.set(n, [n, q, u]) }; for (const [n, q, u, f] of p.h) plus(n, q * (f == null ? 1 : qMeuble(p, f)), u); metresChant(p).forEach(c => plus(...c)); return [...M.values()].map(([n, q, u]) => [n, /^(Ruban LED|Profilé LED|Câble pour LED)/.test(n) ? Math.ceil(q * 10 - 1e-6) / 10 : Math.round(q * 100) / 100, u]) }
+function fournitures(p) { const M = new Map(), plus = (n, q, u) => { const e = M.get(n); e ? e[1] += q : M.set(n, [n, q, u]) }; for (const [n, q, u, f] of p.h) plus(n, q * (f == null ? 1 : qMeuble(p, f)), u); metresChant(p).forEach(c => plus(...c)); return [...M.values()].map(([n, q, u]) => [n, /^(Ruban LED|Profilé LED|Câble pour LED)/.test(n) ? Math.ceil(q * 10 - 1e-6) / 10 : /^(Axe|Arbre) en acier/.test(n) ? Math.round(q * 10 + 1e-6) / 10 : Math.round(q * 100) / 100, u]) }
 
 const stockReel = () => ({ chu: Db.tout('chu').map(c => ({ ...c, t: 'chu' })), pan: Db.tout('pan').map(p => ({ ...p, t: 'pan' })), qui: new Map(Db.tout('qui').map(q => [q.id, q.q || 0])) });
 // plan d'un projet sur un stock S ; S est modifié (sorties et nouvelles chutes) pour le projet suivant

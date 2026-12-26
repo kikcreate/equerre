@@ -3,6 +3,9 @@
 set -e; cd "$(dirname "$0")/js/moteur"; E=../../../equerre/js; for f in core furniture assembly joints; do cp $E/$f.js $f.js; done
 # phases d'un meuble (etapes.js) : calculs seuls. Bcache, gardé par Équerre dans un autre fichier, est ici sans mémoire.
 { echo "var Bcache = f => build(f);"; cat $E/etapes.js; } > etapes.js; node --check etapes.js
+# mécanismes : pièces et quincaillerie. Ces fichiers se chargent sans l'écran d'Équerre ; ELAS (élasticité du bois) vient de plus.js. Un nouveau fichier de mécanismes s'ajoute à MEC.
+MEC="pesanteur entrainement mecanismes pedale detecteur"
+{ grep '^const ELAS = ' $E/plus.js; for f in $MEC; do cat $E/$f.js; echo; done; } | sed '/const h0 = hardware; hardware = Bs/s/Math.round(c \* 10) \/ 10/Math.round(c * 1000) \/ 1000/' > mecanismes.js; node --check mecanismes.js; [ "$(grep -c '^const ELAS = ' mecanismes.js)" = 1 ] || { echo "ELAS introuvable dans plus.js"; exit 1; }
 { echo "// Extrait de catalog.js d'Équerre par maj-moteur.sh : matières ajoutées au catalogue"; echo "const MOTEUR = $1;"; sed -n '/^Object.assign(MATS, {/,/^});/p' $E/catalog.js; echo "// surface d'un contour, de plan.js : les découpes de panneaux s'en servent"; grep '^const area = ' $E/plan.js
   echo "// laqué de couleur libre, de motifs.js"; grep '^Object.setPrototypeOf(MATS, ' $E/motifs.js
   echo "// meubles présents seulement dans le calque « Avant », de phases.js"; echo 'const Ph = (() => {'; grep '^  const oldQ = ' $E/phases.js; echo '  return { old };'; echo '})();'

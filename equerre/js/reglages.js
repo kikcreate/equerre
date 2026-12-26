@@ -1,5 +1,5 @@
 // Paramètres de l'application, gardés sur cet appareil, et numéro de la version utilisée
-const VER = { n: 25, d: '26 décembre 2026' };                                    // n : même numéro que la version Android (versionCode)
+const VER = { n: 26, d: '26 décembre 2026' };                                    // n : même numéro que la version Android (versionCode)
 const Rg = (() => {
   const D0 = { tr: 65, ct: 'mag', fo: 24, ep: 'auto', to: 0, mfa: 1, mbo: 1, mmi: 1, mso: 1, mdc: 1, mpa: 1, mz: 100, mo: 1, al: 2 }, v = { ...D0 };             // tr : transparence des autres pièces (%), ct : contact, fo : force de l'aimant (pixels), ep : recalage, to : 1 = un meuble se tourne dos au mur quand on l'approche
   try { const s = JSON.parse(localStorage.getItem('eq-reg') || '{}'); for (const k in D0) if (typeof s[k] === typeof D0[k]) v[k] = s[k] } catch { }

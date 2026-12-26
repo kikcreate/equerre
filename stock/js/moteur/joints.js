@@ -33,7 +33,7 @@ const Jt = (() => {
   // jonctions : chant de E contre face de F (ff : face contre face) ; i axe du contact, s sens de E vers F, u axe long, w axe court
   const linkC = new WeakMap();
   function links(B) {
-    if (linkC.has(B)) return linkC.get(B); const L = boxes(B), I = pids(B), o = [], done = new Set(), mov = q => q.p.cat === 'facade' || q.p.cat === 'etagere' || q.p.cat === 'tiroir' || q.p.mv;
+    if (linkC.has(B)) return linkC.get(B); const L = boxes(B), I = pids(B), o = [], done = new Set(), mov = q => q.p.cat === 'facade' || q.p.cat === 'etagere' || q.p.cat === 'tiroir' || q.p.mv || q.p.mk;                      // les pièces d'un mécanisme bougent : leurs fixations sont dans mecanismes.js
     for (const E of L) for (const F of L) { if (E === F || mov(E) || mov(F) || B.en && Ep.no(E.p, F.p)) continue; for (const i of [0, 1, 2]) for (const s of [1, -1]) {
       const ev = s > 0 ? E.b[i] : E.a[i], fv = s > 0 ? F.a[i] : F.b[i]; if (Math.abs(ev - fv) > EPS) continue; const ax = [0, 1, 2].filter(j => j !== i), lo = [0, 0, 0], hi = [0, 0, 0]; ax.forEach(j => { lo[j] = Math.max(E.a[j], F.a[j]); hi[j] = Math.min(E.b[j], F.b[j]) }); if (ax.some(j => hi[j] - lo[j] < 8)) continue;
       const Fe = F.sq ? F.lg !== i : F.th === i, Ee = E.sq ? E.lg === i : E.th !== i, ff = !Ee && Fe && !E.sq && !F.sq; if (!Fe || !Ee && !ff) continue; if (ff) { const k = [I.get(E.p), I.get(F.p)].sort().join(); if (done.has(k) || E.d[i] > F.d[i] + .01) continue; done.add(k) }
