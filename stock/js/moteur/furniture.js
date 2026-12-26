@@ -288,10 +288,39 @@ function nest(list, o) {                                                        
   } return out.sort((a, b) => b.area - a.area);
 }
 function dwgSheet(s, g, o, S) { const d = new Dwg(S); d.rect(0, 0, o.pl, o.pw, { f: '#ffffff', w: .35 }); for (const i of s.it) { d.rect(i.x, i.y, i.w, i.h, { f: shade(matC(g.m), 1.35), w: .2 }); const v = i.h > i.w, t = `${i.p.rep}`, a = Math.min(i.w, i.h), z = Math.min(3, a / S * .55); if (z > 1) d.text(i.x + i.w / 2, i.y + i.h / 2 + (v ? 0 : z * S * .35), (Math.max(i.w, i.h) > 26 * S ? `${t}  ·  ${fr(i.p.L)}×${fr(i.p.l)}` : t), z, { r: v && Math.max(i.w, i.h) > 26 * S ? -90 : 0 }) } return d }
+// ---------- fixation au mur ----------
+// f.mur = { t mur, s pose, kg contenu, n points, e hauteur du bas du meuble }
+// mur : nom, charge par point (kg) retenue avec prudence, cheville et vis, perçage, écart minimal entre deux points, puis solution plus forte s'il y en a une
+const MURT = {
+  beton: ['Béton', 60, 'Cheville nylon 8 × 40 mm avec vis 5 × 60 mm', 'Foret béton de 8 mm, en percussion', 100],
+  pleine: ['Brique pleine ou pierre', 40, 'Cheville nylon 8 × 40 mm avec vis 5 × 60 mm', 'Foret béton de 8 mm, en percussion', 120],
+  creuse: ['Brique creuse', 15, 'Cheville bi-matière 10 × 50 mm avec vis 6 × 70 mm', 'Foret béton de 10 mm, sans percussion', 150, [40, 'Scellement chimique : tamis, tige filetée M8, résine', 'Foret du diamètre du tamis, sans percussion']],
+  parpaing: ['Parpaing creux', 20, 'Cheville bi-matière 10 × 50 mm avec vis 6 × 70 mm', 'Foret béton de 10 mm, sans percussion', 150, [40, 'Scellement chimique : tamis, tige filetée M8, résine', 'Foret du diamètre du tamis, sans percussion']],
+  cellulaire: ['Béton cellulaire', 12, 'Cheville pour béton cellulaire, longueur 60 mm au moins', 'Foret du diamètre indiqué, sans percussion', 200, [35, 'Scellement chimique pour béton cellulaire, tige filetée M8', 'Foret du diamètre indiqué, sans percussion']],
+  carreau: ['Carreau de plâtre', 12, 'Cheville bi-matière 8 × 40 mm avec vis 5 × 60 mm', 'Foret de 8 mm, sans percussion', 200],
+  placo: ['Plaque de plâtre, entre les montants', 12, 'Cheville métallique à expansion M5, posée à la pince', 'Foret du diamètre indiqué sur la boîte', 300],
+  placom: ['Plaque de plâtre, dans les montants', 25, 'Vis de 5 × 60 mm dans chaque montant', 'Avant-trou de 3 mm dans le montant', 600],
+  bois: ['Bois ou ossature bois', 40, 'Vis à bois 5 × 60 mm', 'Avant-trou de 3 mm', 100]
+};
+const MURS = { bas: ['Posé au sol, retenu en haut', 'Des équerres empêchent le meuble de basculer. Le sol porte le poids.'], rail: ['Suspendu, rail et boîtiers réglables', 'Un rail vissé au mur, deux boîtiers dans le haut du meuble. Le réglage se fait après la pose.'], tass: ['Suspendu, tasseau biseauté', 'Deux tasseaux coupés à 45° : l’un au mur, l’autre derrière le meuble. Prévoyez un vide de leur épaisseur derrière le meuble.'], equ: ['Suspendu, consoles visibles', 'Des équerres ou consoles sous le meuble, pour une étagère simple.'] };
+const rhoM = m => { const n = MATS[m]?.n || ''; return /MDF|stratif|m[ée]lamin/i.test(n) ? 720 : /verre|miroir/i.test(n) ? 2500 : /laiton|acier|m[ée]tal|inox|cuivre/i.test(n) ? 7850 : /alu/i.test(n) ? 2700 : /marbre|pierre|granit|quartz|b[ée]ton|c[ée]ram|terrazzo/i.test(n) ? 2600 : /^pin|sapin|[ée]pic/i.test(n) ? 500 : 690 };
+const poidsB = B => B.parts.reduce((s, p) => p.deco ? s : s + (p.cyl ? Math.PI / 4 * p.e * p.e * p.L : p.L * p.l * p.e) / 1e9 * rhoM(p.m) * (p.metal && p.cyl ? .3 : 1), 0);
+const murKg = f => Math.max(5, Math.round(Math.max(f.W * f.H * f.D / 1e9 * 200, f.W / 1000 * 20) / 5) * 5);
+function murCalc(B) {
+  const f = B.f, m = f.mur; if (!m) return null; let M = MURT[m.t] || MURT.beton; const hang = m.s !== 'bas' && !!MURS[m.s], own = poidsB(B), kg = m.kg ?? murKg(f), G = own + kg, arm = m.s === 'equ' ? Math.max(80, f.D * .7) : Math.max(60, f.H - 60), T = hang ? G * f.D / 2 / arm : 30, V = hang ? G : 0, F = Math.hypot(T, V);
+  const mg = Math.min(80, f.W / 6), span = f.W - 2 * mg, max = m.t === 'placom' ? Math.max(1, Math.floor(f.W / 600)) : Math.floor(span / M[4]) + 1, min = m.s === 'equ' || !hang ? Math.max(2, Math.ceil(span / 900) + 1) : Math.max(2, Math.ceil(span / 600) + 1); let need = Math.ceil(F / M[1] - 1e-6), alt = false;
+  if (need > max && M[5]) { alt = true; M = [M[0], M[5][0], M[5][1], M[5][2], M[4]]; need = Math.ceil(F / M[1] - 1e-6) }
+  const auto = Math.min(Math.max(need, m.t === 'placom' ? Math.min(max, 2) : min), Math.max(max, 1)), n = m.n >= 1 ? m.n : auto, y = m.s === 'equ' ? Math.max(20, f.H / 2) : f.H - (m.s === 'tass' ? 70 : m.s === 'rail' ? 45 : 30), X = m.t === 'placom' && n <= max ? Array.from({ length: n }, (_, i) => f.W / 2 + (i - (n - 1) / 2) * 600) : n === 1 ? [f.W / 2] : Array.from({ length: n }, (_, i) => mg + span * i / (n - 1));
+  return { M, hang, own, kg, G, T, V, per: F / n, cap: M[1], n, auto, need, max, alt, ok: need <= n && (n < 2 || span / (n - 1) >= M[4] - 1 || m.t === 'placom' && n <= max), pts: X.map(x => [r1(x), r1(y)]) };
+}
+function murHw(B) {
+  const c = murCalc(B); if (!c) return []; const f = B.f, s = f.mur.s, o = []; if (s === 'rail') o.push([`Rail de suspension, ${fr(f.W - 20)} mm`, 1, 'pce'], ['Boîtiers de suspension réglables, gauche et droit', 1, 'paire']); else if (s === 'tass') o.push([`Tasseaux biseautés à 45°, ${fr(f.W - 40)} mm`, 2, 'pce']); else o.push([s === 'equ' ? 'Consoles ou équerres d’étagère' : 'Équerres de fixation au mur', c.n, 'pce']);
+  o.push([c.M[2], s === 'equ' ? c.n * 2 : c.n, 'pce']); return o;
+}
 function hardware(Bs) {
   const s = { ch: 0, taq: 0, poi: 0, pieds: 0, verin: 0, coul: {}, tr: [], rail: [] };
   for (const { B: { hw: h }, q } of Bs) { s.ch += h.ch * q; s.taq += h.taq * q; s.poi += h.poi * q; s.pieds += h.pieds * q; s.verin += h.verin * q; for (const k in h.coul) s.coul[k] = (s.coul[k] || 0) + h.coul[k] * q; for (let i = 0; i < q; i++) { s.tr.push(...h.tringle); h.rail && s.rail.push(h.rail) } }
   const o = []; s.ch && o.push(['Charnières invisibles', s.ch, 'pce']); Object.keys(s.coul).forEach(k => o.push([`Coulisses à sortie totale, ${k} mm`, s.coul[k], 'paire'])); s.taq && o.push(['Taquets d’étagère', s.taq, 'pce']); s.poi && o.push(['Poignées ou boutons', s.poi, 'pce']); s.verin && o.push(['Compas ou vérins d’abattant', s.verin, 'pce']); s.pieds && o.push(['Pieds', s.pieds, 'pce']);
-  let led = 0; const V = {}; for (const { B, q } of Bs) { for (const p of B.parts) for (const c of p.ref?.cuts?.length ? Asm.all(p.ref) : []) if (c.u === 'led') led += (c.fl ? Asm.bake(p.ref, c) : c).w * q; for (const e of B.vp || []) { const k = e.t === 'pat' ? `Patins de ${fr(e.h)} mm` : e.t === 'equ' ? `Vérins ${e.d} avec équerre à visser, réglés à ${fr(e.h)} mm` : `Pieds réglables ${e.d}, réglés à ${fr(e.h)} mm`; V[k] = (V[k] || 0) + q; if (e.t === 'ins') V[`Inserts à visser ${e.d}`] = (V[`Inserts à visser ${e.d}`] || 0) + q } } for (const k in V) o.push([k, V[k], 'pce']); if (led) o.push(['Profilé et ruban LED pour rainure', Math.ceil(led / 100) / 10, 'm']);
+  let led = 0; const V = {}, MU = {}; for (const { B, q } of Bs) { for (const p of B.parts) for (const c of p.ref?.cuts?.length ? Asm.all(p.ref) : []) if (c.u === 'led') led += (c.fl ? Asm.bake(p.ref, c) : c).w * q; for (const [k, n, u] of murHw(B)) (MU[k] ||= [k, 0, u])[1] += n * q; for (const e of B.vp || []) { const k = e.t === 'pat' ? `Patins de ${fr(e.h)} mm` : e.t === 'equ' ? `Vérins ${e.d} avec équerre à visser, réglés à ${fr(e.h)} mm` : `Pieds réglables ${e.d}, réglés à ${fr(e.h)} mm`; V[k] = (V[k] || 0) + q; if (e.t === 'ins') V[`Inserts à visser ${e.d}`] = (V[`Inserts à visser ${e.d}`] || 0) + q } } for (const k in V) o.push([k, V[k], 'pce']); o.push(...Object.values(MU)); if (led) o.push(['Profilé et ruban LED pour rainure', Math.ceil(led / 100) / 10, 'm']);
   const g = {}; s.tr.forEach(v => g[v] = (g[v] || 0) + 1); for (const k in g) o.push([`Tringle de penderie, ${fr(k)} mm`, g[k], 'pce']); s.rail.forEach(v => o.push([`Rails haut et bas, ${fr(v)} mm`, 1, 'jeu'])); return o.concat(Jt.hw(Bs), solids(cutList(Bs)));
 }

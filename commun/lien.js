@@ -22,5 +22,7 @@ const Lien = (() => {
   document.addEventListener('click', e => { if (A && e.target.closest?.('[data-atl]')) { e.preventDefault(); A.menu() } });
   // ancienne adresse d'une appli : elle marche encore, mais ses données restent à part
   if (!A && window.claude?.use && !window.Natif) addEventListener('DOMContentLoaded', () => { const p = document.createElement('p'); p.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:999;margin:0;padding:10px 14px;border-radius:10px;background:#1d3a5f;color:#fff;font:600 15px/1.35 Barlow,sans-serif;box-shadow:0 4px 18px #0006;display:flex;gap:12px;align-items:center'; p.innerHTML = '<span style="flex:1">Cette appli est maintenant dans Équerre, reliée aux trois autres. <a style="color:#fff" href="https://claude.ai/artifact/MDmKNFr7oLzcubXHA6q9w7">Ouvrir Équerre</a></span><button style="min-height:44px;padding:0 12px;border:1px solid #fff8;border-radius:8px;background:none;color:#fff;font:inherit">Fermer</button>'; p.querySelector('button').onclick = () => p.remove(); document.body.append(p) });
+  // micro à côté des champs de texte, quand la dictée d'Équerre est disponible
+  if (A) addEventListener('DOMContentLoaded', () => { try { W.Di?.watch(document) } catch { } });
   return { A, claude, bouton };
 })();

@@ -17,7 +17,7 @@ import java.util.*;
 /** Équerre : l'application web embarquée, sans connexion. */
 public class Main extends Activity {
   static final String HOST = "equerre.local", HOME = "https://" + HOST + "/index.html";
-  static final int PICK = 1, SHOT = 2, COMMUN = 3, PIECE = 393216;
+  static final int PICK = 1, SHOT = 2, COMMUN = 3, VOIX = 4, PIECE = 393216;
   static final Uri DOWNLOADS = Uri.parse("content://media/external/downloads"), IMAGES = Uri.parse("content://media/external/images/media");
   WebView web; ValueCallback<Uri[]> wait; Uri shot, last; String lastMime = "", got = "";
   Maj maj;
@@ -74,6 +74,10 @@ public class Main extends Activity {
   void dropShot() { if (shot != null) try { getContentResolver().delete(shot, null, null); } catch (Exception e) { } shot = null; }
 
   @Override protected void onActivityResult(int q, int r, Intent d) {
+    if (q == VOIX) {
+      ArrayList<String> t = r == RESULT_OK && d != null ? d.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS) : null;
+      js("window.dictee&&dictee(" + org.json.JSONObject.quote(t == null || t.isEmpty() ? "" : t.get(0)) + ")"); return;
+    }
     if (q == COMMUN) {
       Uri u = r == RESULT_OK && d != null ? d.getData() : null; if (u == null) return;
       try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception e) { dire("Ce dossier ne permet pas la mise à jour automatique"); return; }
@@ -149,6 +153,15 @@ public class Main extends Activity {
     /** Numéro composé sans lancer l'appel, et itinéraire ; rien d'autre. */
     @JavascriptInterface public void ouvrir(String u) {
       if (u.startsWith("tel:")) lancer(new Intent(Intent.ACTION_DIAL, Uri.parse(u)), 0); else if (u.startsWith("geo:")) lancer(new Intent(Intent.ACTION_VIEW, Uri.parse(u)), 0);
+    }
+    // dictée : la fenêtre de reconnaissance vocale de l'appareil ; le texte revient dans window.dictee, vide si elle est fermée
+    @JavascriptInterface public void dicter() {
+      final Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+      i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+      i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR"); i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dites votre note");
+      runOnUiThread(new Runnable() { @Override public void run() {
+        try { startActivityForResult(i, VOIX); } catch (Exception e) { dire("La reconnaissance vocale n’est pas installée sur cet appareil. Utilisez le micro du clavier."); js("window.dictee&&dictee('')"); }
+      } });
     }
     @JavascriptInterface public String recu(int from) { String g = got; return from >= g.length() ? "" : g.substring(from, Math.min(g.length(), from + 2000000)); }
     @JavascriptInterface public void lu() { got = ""; }

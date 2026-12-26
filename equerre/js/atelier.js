@@ -112,8 +112,8 @@ const Cf = (() => {
   const redraw = () => mv === '3d' ? V3.req() : drawE(F0(), Bcache(F0()), !!msvgV), stop = () => { if (!tool) return; tool = null; setHud(''); drawM() }, start = () => { Fil.stop(); if (mv === 'plat') mv = '3d'; if (cutOn) setCut(''); sel = null; fxOn = false; tool = { a: null }; msg(); drawM() };
   function save(f, c) { sel = c.id; openD.cotf = true; edit(() => { (f.ct ||= []).push(c); if (f.cv?.u === 0) delete f.cv.u }); msg() }
   function put(h) {
-    const f = F0(), B = Bcache(f); if (!h) return toast('Touchez plus près d’un bord ou d’un angle.');
-    if (h.e && !tool.a) { const A = pos(f, B, h.e.a), Z = pos(f, B, h.e.b), m = axisOf(A, Z), o = dup(f, h.e.a, h.e.b, m); if (o) { sel = o.id; return redraw() } const c = { id: uid(), a: h.e.a, b: h.e.b, m, o: null }; return save(f, c) }
+    const f = F0(), B = Bcache(f); if (!h) return toast('Touchez plus près d’un bord ou d’un angle.'); if (tool.a && !pos(f, B, tool.a)) tool.a = null;
+    if ([h.a, h.e?.a, h.e?.b].some(q => q && !pos(f, B, q))) return toast('Cet endroit ne peut pas être coté.'); if (h.e && !tool.a) { const A = pos(f, B, h.e.a), Z = pos(f, B, h.e.b), m = axisOf(A, Z), o = dup(f, h.e.a, h.e.b, m); if (o) { sel = o.id; return redraw() } const c = { id: uid(), a: h.e.a, b: h.e.b, m, o: null }; return save(f, c) }
     if (!tool.a) { tool.a = h.a; msg(); return redraw() } let a = h.a, no = -1; const A = pos(f, B, tool.a); if (h.e) { const P = [h.e.a, h.e.b].map(q => pos(f, B, q)); no = axisOf(...P); a = Math.hypot(...P[0].map((v, i) => v - A[i])) < Math.hypot(...P[1].map((v, i) => v - A[i])) ? h.e.a : h.e.b }
     const Z = pos(f, B, a), d = A.map((v, i) => Math.abs(Z[i] - v)), V = (mv === '3d' ? [0, 1, 2] : VX[mv]).filter(i => i !== no), m = V.reduce((x, i) => d[i] > d[x] ? i : x, V[0]); if (d[m] < .5) return toast('Ces deux points sont alignés. Touchez un autre point.'); const c = { id: uid(), a: tool.a, b: a, m, o: 0 }; tool = { a: null }; save(f, c);
   }
