@@ -15,14 +15,14 @@ async function makePDF(P, onStep = () => { }, only) {
   const page = (title, scale, draw) => pages.push({ title, scale, draw });
   const put = (d, x, y, w, h) => { const b = d.box(), S = d.S; pdf.put(d, x + (w - b.w / S) / 2 - b.x / S, y + (h - b.h / S) / 2 - b.y / S) };
   const lab = (x, y, s) => pdf.put(new Dwg(1).text(x, y, s, 3.6, { a: 's', b: 1 }));
-  const L = usedFurn(P, only), hasRoom = !only && (P.room.it.length || P.room.op.length), bf = Bcache; cutList(L);
+  const L = usedFurn(P, only), hasRoom = !only && (P.room.it.length || P.room.op.length), bf = Bcache; cutList(L); const nP = (hasRoom ? P.room.ph?.l.length || 1 : 0) + L.length + 1; let iP = 0; const pas = t => onStep(t, iP++, nP);
   if (hasRoom) for (const ph of P.room.ph?.l || [null]) {
-    const Q = ph ? Ph.P(P, ph.id) : P; onStep(ph ? 'Vue de la pièce, ' + ph.n : 'Vue de la pièce'); let im = null; try { im = await V3.shot({ P: Q, bf }, 1500, 900, 0) } catch { }
+    const Q = ph ? Ph.P(P, ph.id) : P; await pas(ph ? 'Vue de la pièce, ' + ph.n : 'Vue de la pièce'); let im = null; try { im = await V3.shot({ P: Q, bf }, 1500, 900, 0) } catch { }
     const mk = S => dwgRoom(Q, S, { dims: true, B: bf }), S = pickS(S => { const b = mk(S).box(); return b.w / S < (im ? 215 : 390) && b.h / S < 235 });
     page('Plan de la pièce' + (ph ? ', ' + ph.n : ''), '1:' + S, () => { put(mk(S), 12, 14, im ? 220 : 396, 240); if (im) pdf.put(new Dwg(1).img(238, 40, 170, 102, im)); if (im) lab(238, 36, 'Vue d’ensemble'); pdf.put(new Dwg(1).text(238, 152, `Hauteur sous plafond : ${fr(P.room.h)} mm`, 3.2, { a: 's' })); const H = Ty.hidden(P.room), t = H.length ? 'Calques masqués : ' + H.join(', ') : ''; if (t) pdf.put(new Dwg(1).text(14, 258, t, 2.6, { a: 's', c: '#5b6b7d' })) });
   }
   for (const { f, B, q } of L) {
-    onStep(f.name); let im = null, im2 = null, im3 = null; try { if (B.parts.length > 2) { cutList(L); im3 = await V3.shot({ B }, 1500, 950, 0, .6, { ex: .7, lab: 1 }) } im = await V3.shot({ B }, 900, 780, 0); if (B.parts.some(p => p.mv)) im2 = await V3.shot({ B }, 900, 780, .8, .45) } catch { }
+    await pas(f.name); let im = null, im2 = null, im3 = null; try { if (B.parts.length > 2) { cutList(L); im3 = await V3.shot({ B }, 1500, 950, 0, .6, { ex: .7, lab: 1 }) } im = await V3.shot({ B }, 900, 780, 0); if (B.parts.some(p => p.mv)) im2 = await V3.shot({ B }, 900, 780, .8, .45) } catch { }
     const views = S => ({ a: dwgFront(B, S, { fronts: 1, dims: 1 }), b: dwgFront(B, S, { dims: 1 }), c: dwgSide(B, S, { dims: 1 }), d: dwgTop(B, S, { dims: 1 }) });
     const S = pickS(S => { const v = views(S), z = Object.fromEntries(Object.entries(v).map(([k, d]) => { const b = d.box(); return [k, [b.w / S, b.h / S]] })); return z.a[0] + z.b[0] + z.c[0] < 380 && Math.max(z.a[1], z.b[1], z.c[1]) < 150 && z.d[1] < 72 }), v = views(S), w = k => v[k].box().w / S;
     page(f.name + (q > 1 ? ` (× ${q})` : ''), '1:' + S, () => {
@@ -32,7 +32,7 @@ async function makePDF(P, onStep = () => { }, only) {
     });
     if (im3) page(f.name + ', vue éclatée', '', () => { pdf.put(new Dwg(1).img(16, 16, 388, 246, im3)); lab(14, 20, 'Les numéros renvoient à la liste de débit') });
   }
-  const cl = cutList(L), H = hardware(L), N = nest(cl, P.opt);
+  await pas('Débit, découpes et perçages'); const cl = cutList(L), H = hardware(L), N = nest(cl, P.opt);
   if (cl.length) {
     const col = [[14, 'Rep.', 's'], [28, 'Meuble', 's'], [92, 'Pièce', 's'], [168, 'Qté', 'e'], [192, 'Longueur', 'e'], [214, 'Largeur', 'e'], [232, 'Ép.', 'e'], [240, 'Matière', 's'], [300, 'Chants', 's'], [328, 'Remarque', 's']], per = 38;
     for (let i = 0; i < cl.length; i += per) page('Liste de débit', '', () => { const d = new Dwg(1); col.forEach(([x, t, a]) => d.text(x, 20, t, 3, { a, b: 1 })); d.line(12, 22.5, 408, 22.5, .4); cl.slice(i, i + per).forEach((p, j) => { const y = 28 + j * 6; [p.rep, p.meuble.slice(0, 36), p.n, p.q, fr(p.L, 1), fr(p.l, 1), fr(p.e, 1), MATS[p.m].n, p.ch, cutNote(p)].forEach((v, k) => d.text(col[k][0], y, v, 2.8, { a: col[k][2] })); d.line(12, y + 1.8, 408, y + 1.8, .08, { c: '#999999' }) }); pdf.put(d) });
@@ -52,7 +52,7 @@ async function makePDF(P, onStep = () => { }, only) {
   if (cl.length) Jt.pdfPages(L).forEach(f => page('Plans de perçage', '', () => f(pdf)));
   if (!only && P.room.wp?.some(Boolean)) for (const w of walls(P.room)) { const id = P.room.wp[w.i]; if (!id || !P.imgs[id]) continue; let j; try { j = jpgOf(await imgC(id)) } catch { continue } const S = pickS(S => w.l / S < 370 && P.room.h / S < 200), H = P.room.h; page('Mur ' + (w.i + 1) + ', photo redressée', '1:' + S, () => { const d = new Dwg(S); d.img(0, -H, w.l, H, j); d.rect(0, -H, w.l, H, { w: .3 }); if (P.room.sl) { const T = wallTop(P.room, w); d.poly([...T.map(t => [t[0], -t[1]]), [w.l, -H], [0, -H]], { f: '#ffffff', w: 0 }); for (let i = 1; i < T.length; i++) d.line(T[i - 1][0], -T[i - 1][1], T[i][0], -T[i][1], .4) } P.room.op.filter(o => o.w === w.i).forEach(o => { const x = o.p - o.l / 2; d.rect(x, -(o.s || 0) - o.h, o.l, o.h, { w: .4, c: '#c4301c' }); d.dim(x, 0, x + o.l, 0, 6); d.dim(x + o.l, -(o.s || 0), x + o.l, -(o.s || 0) - o.h, 3) }); d.dim(0, 0, w.l, 0, 13); d.dim(w.l, 0, w.l, -H, 8); put(d, 12, 14, 396, 244) }) }
   if (!only) for (const s of shs()) { const D_ = bindSk(shSk(s)); await Sketch.ready(D_); const sk = Sketch.raster(2600, true, D_); if (!sk) continue; const j = jpgOf(sk, .86), k = Math.min(396 / j.w, 236 / j.h); page(shs().length > 1 ? s.n : 'Croquis', '', () => pdf.put(new Dwg(1).img(12 + (396 - j.w * k) / 2, 14 + (240 - j.h * k) / 2, j.w * k, j.h * k, j))) }
-  if (!pages.length) return null;
+  if (!pages.length) return null; pdf.titles = pages.map(p => p.title);
   pages.forEach((p, i) => {
     pdf.page(); p.draw(); const d = new Dwg(1); d.rect(8, 8, 404, 281, { w: .5 }); d.rect(286, 273, 126, 16, { w: .35, f: '#ffffff' }); d.line(362, 273, 362, 289, .2); d.line(386, 273, 386, 289, .2);
     const cut = (s, w, z) => { while (s.length > 3 && textW(s, z, 1) > w) s = s.slice(0, -2) + '…'; return s }; d.text(289, 279.5, cut(only ? only.name : P.name, 70, 4), 4, { a: 's', b: 1 }); d.text(289, 285.5, cut((only ? p.title.replace(only.name, 'Vues cotées').replace('Vues cotées, vue éclatée', 'Vue éclatée') + ', ' + P.name : p.title) + (P.client ? ', ' + P.client : ''), 70, 3), 3, { a: 's' }); d.text(374, 279, p.scale ? 'Échelle' : 'Date', 2.4); d.text(374, 285, p.scale || today(), p.scale ? 4 : 3, { b: 1 }); d.text(399, 279, 'Planche', 2.4); d.text(399, 285, `${i + 1}/${pages.length}`, 4, { b: 1 }); d.text(12, 286, `Cotes en millimètres. ${p.scale ? 'Échelle exacte à l’impression A3 à 100 %. ' : ''}À vérifier sur place avant fabrication. ${today()}`, 2.6, { a: 's', c: '#666666' }); pdf.put(d);

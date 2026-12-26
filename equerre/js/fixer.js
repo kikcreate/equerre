@@ -71,13 +71,13 @@ const Acc = (() => {
 // ---------- pièces jumelles ----------
 // Assemblage : p.jm = groupe, p.jx = 1 si la pièce est en miroir. Meuble calculé : jm dans les réglages de l'élément. Une forme changée sur l'une passe aux autres, sans les déplacer.
 const Jm = (() => {
-  const noId = L => (L || []).map(({ id, ...c }) => c), sig = p => JSON.stringify([p.p, p.t, noId(p.cuts), p.m, p.ch || '', p.fx]), FLD = ['m', 'e', 'h', 'hd', 'hy', 'cu'], pick_ = u => Object.fromEntries(FLD.filter(k => u[k] !== undefined).map(k => [k, u[k]])), sigE = u => JSON.stringify(pick_(u));
+  const noId = L => (L || []).map(({ id, ...c }) => c), sig = p => JSON.stringify([p.p, p.t, noId(p.cuts), p.m, p.ch || '', p.fx]), FLD = ['m', 'e', 'h', 'hd', 'hy', 'hp', 'cu'], pick_ = u => Object.fromEntries(FLD.filter(k => u[k] !== undefined).map(k => [k, u[k]])), sigE = u => JSON.stringify(pick_(u));
   const flip = p => { p.p = p.p.map(q => [-q[0], q[1]]).reverse(); if (p.cuts) p.cuts = p.cuts.map(c => Asm.mirC(Asm.O0, c, 0)) };
   const slots = f => { const o = [], go = (n, a) => { for (const k in n.po || {}) if (n.po[k].jm) o.push([a + '|' + k, n.po[k], k]); n.k?.forEach((q, i) => go(q, a + '.' + i)) }; if (f.po) for (const k in f.po) if (f.po[k].jm) o.push(['|' + k, f.po[k], k]); if (f.tree) go(f.tree, ''); return o };
   let busy = false; function sync() {
     const last = H.u.at(-1); if (busy || !last || !P.furn.some(f => isA(f) ? f.parts.some(p => p.jm) : JSON.stringify([f.po, f.tree]).includes('"jm":'))) return; const O = JSON.parse(last)[0];
     for (const f of P.furn) {
-      const a = O.find(q => q.id === f.id); if (!a || a.kind !== f.kind) continue; let n = 0;
+      const a = O.find(q => q.id === f.id); if (!a || a.kind !== f.kind || a.vn !== f.vn) continue; let n = 0;
       if (isA(f)) {
         const M = {}; for (const p of f.parts) if (p.jm) (M[p.jm] ||= []).push(p); for (const g in M) { const L = M[g]; if (L.length < 2) { delete L[0].jm; delete L[0].jx; continue }
           const was = p => a.parts.find(q => q.id === p.id && q.jm === g), C = L.filter(p => was(p) && sig(was(p)) !== sig(p)); if (!C.length) continue; const s = C.find(p => selA.includes(p.id)) || C[0], o = was(s), d = Asm.sub(s.c, o.c), m = Asm.mat(o.r), loc = [0, 1, 2].map(j => m[0][j] * d[0] + m[1][j] * d[1] + m[2][j] * d[2]);
@@ -141,7 +141,7 @@ const Lg = (() => {
     for (let i = 0; i < S.n; i++) { const x = t[0] + (a ? 0 : sg * i * S.e), y = t[1] + (a ? sg * i * S.e : 0); if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) { out++; continue } N.push(...mk(x, y, G)) } const q = { ...p, cuts: [...(p.cuts || []), ...N] }; if (Math.abs(volC(q) - volC(p)) < 1) return toast('Il n’y a pas de bois à creuser ici.'), true; let r; edit(() => { cPick(p.id); cutId = { pid: p.id, id: N[0].id }; r = cPut(p, q.cuts) }); sayC(r); toast(`${N.length / C.length > 1 ? `${N.length / C.length} logements creusés` : `${nm} : creusé`}.${out ? ` ${out} hors du panneau, laissé${out > 1 ? 's' : ''} de côté.` : ''}`, 3500); return true;
   }
   // une découpe changée passe aux découpes répétées avec elle
-  const twin = (L_, o, k) => !k.gr ? L_ : L_.map(q => q.gr !== k.gr || q === k || q.id === k.id ? q : { ...q, ...Object.fromEntries(['w', 'h', 'd', 's', 'rd', 'a', 'f'].filter(n => JSON.stringify(o[n]) !== JSON.stringify(k[n])).map(n => [n, k[n]])) });
+  const twin = (L_, o, k) => !k.gr ? L_ : L_.map(q => q.gr !== k.gr || q === k || q.id === k.id ? q : (z => Fo.is(z) ? Fo.gen(z, Fo.cen(q)) : z)({ ...q, ...Object.fromEntries(['w', 'h', 'd', 's', 'rd', 'a', 'f', 'sh', 'mi'].filter(n => JSON.stringify(o[n]) !== JSON.stringify(k[n])).map(n => [n, k[n]])) }));
   function repeat() {
     const c = theCut(), p = cutPart(); if (!c || isFx(c)) return; const n = Asm.near(p, c), w = r1(n.q.x1 - n.q.x0), h = r1(n.q.y1 - n.q.y0), a = n.b.x1 - n.b.x0 >= n.b.y1 - n.b.y0 ? 0 : 1;
     dialog('Répéter cette découpe', `<form><div class="g3">${F('rn', 'Copies en plus', 1)}${Sx('ra', 'Sens', String(a), [['0', 'En largeur'], ['1', 'En hauteur']])}${F('rd', 'Entraxe (mm)', r1((a ? h : w) + 50))}</div><p class="hint">Les copies restent liées : changer la taille ou la profondeur de l’une les change toutes. Un entraxe négatif va vers la gauche ou vers le bas.</p><footer><button class="b pri">Répéter</button></footer></form>`, D => $('form', D).onsubmit = e => {

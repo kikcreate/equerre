@@ -1,4 +1,4 @@
-// Mon catalogue : meubles et objets de Kilyan, rangés dans ses dossiers, communs à tous ses projets.
+// Mon catalogue : meubles et objets de l’utilisateur, rangés dans ses dossiers, communs à tous ses projets.
 // Gardé dans le projet « biblio-perso » (joints.js) : furn = meubles, objs = objets, comme avant. Ajouts, tous facultatifs :
 //   dos = [{ id, n }] dossiers ; rng = { id : { d : dossier, t : date } } pour un meuble, un objet ou un dossier ; sup = { id : date } retirés.
 // Un meuble de projet venu du catalogue garde f.lb = identifiant du modèle, pour pouvoir le mettre à jour.

@@ -88,7 +88,7 @@ const EpU = (() => {
         if (q.fx) { const [i, j] = q.fx.split('.').map(Number), K = C[i].w[j].fix.map(p => f.kind === 'libre' ? p.ref.id : p.k); edit(() => put(f, K, i)); return again() } if (q.up) { edit(() => { const i = +q.up; [N[i - 1], N[i]] = [N[i], N[i - 1]]; swap(f, i) }); return again() }
         if (q.rm !== undefined) { const i = +q.rm; return confirmBox(`Supprimer « ${N[i].n} » ?`, `Ses pièces passent dans ${i ? `« ${N[i - 1].n} »` : `« ${N[1].n} », qui devient la première phase`}. Vous pourrez annuler.`, 'Supprimer', () => { edit(() => drop(f, i)); box(f) }) }
         if (q.k === 'add') { edit(() => N.push({ id: uid(), n: 'Phase ' + (N.length + 1) })); return again() } if (q.k === 'off') return confirmBox('Ne plus utiliser les phases ?', 'Le meuble reste tel qu’il est une fois terminé. Les pièces retirées en cours de route sont supprimées. Vous pourrez annuler.', 'Retirer les phases', () => { v = null; edit(() => clear(f)) });
-        if (q.k === 'pdf') { const w = $('#eppx', d).checked; d.close(); toast('Préparation du document…', 60000); try { const b = await pdf(f, w); toast('Document prêt.'); offer('Présentation des phases prête', slug(f.name) + '-phases.pdf', b); drawAll() } catch (x) { console.error(x); toast('Le PDF n’a pas pu être créé.') } }
+        if (q.k === 'pdf') { const w = $('#eppx', d).checked; d.close(); try { const b = await Att.run('Présentation des phases', { k: 'phases', u: N.length }, pas => pdf(f, w, pas)); if (b) offer('Présentation des phases prête', slug(f.name) + '-phases.pdf', b); drawAll() } catch (x) { console.error(x); toast('Le PDF n’a pas pu être créé.') } }
       });
     });
   }
@@ -99,8 +99,8 @@ const EpU = (() => {
   function clear(f) { const B = Bcache(f), G = B.parts.filter(p => p._o < 99 && !p.mk), Z = new Set((B.mk || []).filter(g => g._o < 99).map(g => g.id)); if (Z.size) { f.mk = f.mk.filter(m => !Z.has(m.id)); if (!f.mk.length) delete f.mk } if (f.kind === 'libre') { const R = new Set(G.map(p => p.ref.id)); f.parts = f.parts.filter(p => !R.has(p.id)); selA = selA.filter(k => !R.has(k)) } else { const X = new Set(), K = new Set(G.map(p => p.k)); for (const k of K) if (/^\|x\d+$/.test(k)) X.add(+k.slice(2)); else if (!/\|(ft|b\d+)$/.test(k)) Ep.slot(f, k, 1).sup = 1; if (X.size) { f.extra = f.extra.filter((_, i) => !X.has(i)); selE = null } } delete f.ep; for (const s of slots(f)) { delete s.ep; delete s.eo } if (f.kind !== 'libre') El.tidyPo(f) }
 
   // ---------- document pour le client : une colonne par phase ----------
-  async function pdf(f, prix) {
-    const N = L(f), C = Ep.check(f, P.opt.load || 20), pg = new PDF(297, 210), s = soc(), per = N.length === 4 ? 2 : 3, V = []; for (let i = 0; i < N.length; i++) V.push({ n: N[i].n, c: C[i], p: price(f, i), B: Bcache(Ep.work(f, i)), im: await V3.shot({ B: Bcache(Ep.work(f, i, 1)) }, 1000, 800) }); last3 = ''; let cum = 0;
+  async function pdf(f, prix, pas) {
+    const N = L(f), C = Ep.check(f, P.opt.load || 20), pg = new PDF(297, 210), s = soc(), per = N.length === 4 ? 2 : 3, V = []; for (let i = 0; i < N.length; i++) await pas?.(N[i].n, i, N.length), V.push({ n: N[i].n, c: C[i], p: price(f, i), B: Bcache(Ep.work(f, i)), im: await V3.shot({ B: Bcache(Ep.work(f, i, 1)) }, 1000, 800) }); last3 = ''; let cum = 0;
     for (let a = 0; a < V.length; a += per) {
       pg.page(); const d = new Dwg(1), A = V.slice(a, a + per), w = (269 - (per - 1) * 7) / per; d.text(14, 18, f.name, 7, { a: 's', b: 1, c: '#1d3a5f' }); d.text(14, 25, `Un meuble en ${N.length} phases, utilisable à chacune${P.client ? '. ' + P.client : ''}. ${today()}`, 3.2, { a: 's', c: '#566069' }); if (s.n) d.text(283, 18, s.n, 4, { a: 'e', b: 1 });
       A.forEach((q, j) => {
