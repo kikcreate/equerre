@@ -70,7 +70,7 @@ function drawE(f, B, fz) {
 const djBox = (id, on) => `<label class="ck"><input type="checkbox" id="${id}"${on ? ' checked' : ''}>Déjà existant, rien à fabriquer ni à acheter</label>`;
 const genM = f => djBox('f.dj', f.dj) + Tem.panel(f) + Lu.panel(f, Bcache(f)) + Cf.panel(f) + Fx.panel(f) + Mu.panel(f) + Co.panel(f) + Fi.panel(f) + Bo.panel(f) + secJ(f) + D('gen', 'Nom, quantité, notes', `<div class="g2">${F('f.name', 'Nom', f.name, { t: 1 })}${F('f.q', 'Quantité', f.q || 1)}</div><label class="f">Notes pour l’atelier<textarea id="f.notes">${esc(f.notes || '')}</textarea></label><div class="row"><button class="b" data-x="lib">Garder dans ma bibliothèque</button><button class="b" data-x="dup">Dupliquer</button><button class="b dan" data-x="del">Supprimer le meuble</button></div>`);
 function panelM(f, B) {
-  if (Tem.sel && mv === '3d') return setPanel($('#mpanel'), Tem.form(f)); if (isA(f)) return panelA(f, B);
+  if (Tem.shown()) return setPanel($('#mpanel'), Tem.form(f)); if (isA(f)) return panelA(f, B);
   const n = nodeAt(f, selC) || f.tree, c = B.cells.find(c => c.path.join() === selC.join()), leaf = !n.s; let h = `<h2>${esc(f.name)}</h2>`;
   const wn = B.warn.filter(w => !Rg.v.al || !/risque de flèche/.test(w)); if (wn.length) h += `<div class="warn">${wn.map(w => `<p>${esc(w)}</p>`).join('')}</div>`; const wx = El.warn(f, B); if (wx) h += `<div class="warn">${wx}</div>`; h += El.panel(f, B);
   h += D('dim', 'Dimensions', `<div class="g3">${F('f.W', 'Largeur', f.W)}${F('f.H', 'Hauteur', f.H)}${F('f.D', 'Profondeur', f.D)}</div>${F('f.dim', 'En une fois : L × H × P', '', { t: 1, ph: '180 × 220 × 40 cm' })}<p class="hint">Tirez les poignées bleues du dessin, ou touchez une cote pour taper la mesure. Unités acceptées : mm, cm, m.</p>`);
