@@ -11,7 +11,7 @@ const Ap = (() => {
   // pièces d'un meuble voisin, en pavés, dans le repère du meuble en création
   function world(it) {
     const s = itSize(it, P), g = fur(it), e = it.e || 0; if (!g) { const o = Tem.boxO(it), y = topOf(it, P); return [{ n: s[3], m: 'gris', a: o.a, b: [o.b[0], y, o.b[2]], ob: 1 }] }
-    return Bcache(g).parts.filter(p => !p.rd).map(p => { const b = bb(p.poly), C = [[b.x0, p.z0], [b.x1, p.z0], [b.x1, p.z1], [b.x0, p.z1]].map(q => rotP(q[0] - s[0] / 2, q[1] - s[1] / 2, it.r || 0, [it.x, it.y])), X = C.map(q => q[0]), Z = C.map(q => q[1]); return { n: p.n, m: p.m, cat: p.cat, deco: p.deco, metal: p.metal, a: [Math.min(...X), e + b.y0, Math.min(...Z)], b: [Math.max(...X), e + b.y1, Math.max(...Z)] } });
+    return Bcache(g).parts.filter(p => !p.rd).map(p => { const b = bb(p.poly), C = [[b.x0, p.z0], [b.x1, p.z0], [b.x1, p.z1], [b.x0, p.z1]].map(q => rotP(q[0] - s[4] / 2, q[1] - s[5] / 2, it.r || 0, [it.x, it.y])), X = C.map(q => q[0]), Z = C.map(q => q[1]); return { n: p.n, m: p.m, cat: p.cat, deco: p.deco, metal: p.metal, a: [Math.min(...X), e + b.y0, Math.min(...Z)], b: [Math.max(...X), e + b.y1, Math.max(...Z)] } });
   }
   const bear = it => world(it).filter(q => !q.deco && !['facade', 'tiroir', 'fond', 'appareil'].includes(q.cat));
   // pièces du meuble en création, dans le même repère
@@ -99,7 +99,7 @@ const Ap = (() => {
   }
   function put(it, f = F_0()) { spot(f, it); Tem.reset(); mv = '3d'; V3.ex = 0; last3 = ''; edit(() => { delete f.obh; (f.ob ||= []).push(it) }); setMode('meubles'); Tem.pick(it.id) }
   function add() {
-    const f = F_0(), L = P.furn.filter(q => q !== f && (q.kind !== 'libre' || q.parts.length)); catalog({ title: 'Ajouter un meuble autour ou dessous', cat0: '', extra: L.length ? `<h2 class="sh">Meubles du projet</h2><div class="row">${L.map(q => `<button class="b" data-t="+p:${esc(q.id)}">${ic('meuble')}${esc(q.name)}, ${[q.W, q.H, q.D].map(v => fr(v)).join(' × ')}</button>`).join('')}</div><p class="hint">Un meuble du projet reste lié : si vous le modifiez, il change ici aussi.</p>` : '', pick(k, g) {
+    const f = F_0(), L = P.furn.filter(q => q !== f && (q.kind !== 'libre' || q.parts.length)); catalog({ title: 'Ajouter un meuble autour ou dessous', cat0: '', extra: L.length ? `<h2 class="sh">Meubles du projet</h2><div class="row">${L.map(q => `<button class="b" data-t="+p:${esc(q.id)}">${ic('meuble')}${esc(q.name)}, ${Hx(q).map(v => fr(v)).join(' × ')}</button>`).join('')}</div><p class="hint">Un meuble du projet reste lié : si vous le modifiez, il change ici aussi.</p>` : '', pick(k, g) {
       const id = String(k).startsWith('+p:') && k.slice(3), it = id ? { id: uid(), rf: 1, f: id } : k === 'f' ? { id: uid(), fu: strip(g) } : null; if (!it) return; put(it); toast(it.ap ? `« ${nm(it)} » ajouté. Il porte le meuble en création : changez-le à droite si ce n’est pas le cas.` : `« ${nm(it)} » ajouté comme repère. Tirez une flèche pour le placer.`, 5500);
     } });
   }
@@ -185,7 +185,7 @@ const Ap = (() => {
   const low = f => f?.kind === 'libre' && f.parts.length ? Math.max(0, Asm.bbx(f.parts).a[1]) : 0, sol = f => Math.min(0, ...all(f).map(q => q.e || 0));
   // dans la pièce : les meubles placés autour, à leur vraie place. Un meuble du projet qui a déjà sa place dans la pièce n'est pas dessiné deux fois
   function inRoom(it, f, r = P.room) {
-    if (!f?.ob || f.obp) return []; const o = isA(f) ? Bcache(f).off : [0, 0, 0], s = itSize(it, P); return all(f).map(q => { const g = fur(q), c = rotP(q.x - o[0] - s[0] / 2, q.y - o[2] - s[1] / 2, it.r || 0, [it.x, it.y]), e = r1((it.e || 0) + (q.e || 0) - o[1]); return { q, g, z: itSize(q, P), x: c[0], y: c[1], e, r: ((q.r || 0) + (it.r || 0)) % 360, lx: q.x - o[0] - s[0] / 2, ly: q.y - o[2] - s[1] / 2 } }).filter(n => n.e > -2 && !Ph.its(r).some(k => k !== it && k.f && k.f === n.q.f));
+    if (!f?.ob || f.obp) return []; const o = isA(f) ? Bcache(f).off : [0, 0, 0], s = itSize(it, P); return all(f).map(q => { const g = fur(q), c = rotP(q.x - o[0] - s[4] / 2, q.y - o[2] - s[5] / 2, it.r || 0, [it.x, it.y]), e = r1((it.e || 0) + (q.e || 0) - o[1]); return { q, g, z: itSize(q, P), x: c[0], y: c[1], e, r: ((q.r || 0) + (it.r || 0)) % 360, lx: q.x - o[0] - s[4] / 2, ly: q.y - o[2] - s[5] / 2 } }).filter(n => n.e > -2 && !Ph.its(r).some(k => k !== it && k.f && k.f === n.q.f));
   }
   function draw2(d, it, f, r, o = {}) { for (const n of inRoom(it, f, r)) { d.poly(corners({ x: n.x, y: n.y, r: n.r, fu: n.g }, P), { f: '#f3f5f7', c: '#5c7186', w: .2, dash: [2, 1.2] }); if (o.names !== false) { let a = ((n.r % 180) + 180) % 180; if (a > 90) a -= 180; const w = textW(n.z[3], 2 * d.S); d.text(n.x, n.y + .7 * d.S, n.z[3], Math.min(2, 2 * n.z[0] / w), { r: a, c: '#5c7186' }) } } }
   const near = (f, no) => all(f).filter(q => q !== no).map(q => ({ n: nm(q), ...Tem.boxO(q) }));

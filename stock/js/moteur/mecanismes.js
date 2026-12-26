@@ -107,6 +107,10 @@ const MKR = {                                                                   
   pr: { n: 'Rails profilés et chariots', h: 20, d: 'Roulent sans jeu. La plaque sort en partie seulement.' },
   pa: { n: 'Glissières en bois et patins', h: 10, d: 'Simple et silencieux, pour une charge légère. La plaque sort à moitié.' }
 };
+// Dimensions hors tout [largeur, hauteur, profondeur], mécanisme fermé. f.W et f.D restent les cotes des pièces fixes : elles centrent le meuble dans la pièce.
+// Un plateau qui déborde autant des deux côtés compte dans la cote ; ce qui dépasse d'un seul côté, comme une pédale, est dit à part.
+const Hx = f => { const o = f.kind === 'libre' && f.mk?.length ? Bcache(f).ov : null; return [r1(f.W + 2 * (o?.[0].s || 0)), f.H, r1(f.D + 2 * (o?.[1].s || 0))] };
+const HxT = f => { const z = Hx(f), o = f.kind === 'libre' && f.mk?.length ? Bcache(f).ov : null; return z.map(v => fr(v)).join(' × ') + ' mm' + (o || []).map((q, i) => q.e ? `, ${i ? 'profondeur' : 'largeur'} ${fr(r1(z[2 * i] + q.e))} avec « ${q.n} »` : '').join('') };
 const Mk = (() => {
   const { add, sub, ap } = Asm, LG = [250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800], SRC_ = 'https://help.accuride-europe.com/knowledge/how-to-choose-a-slide-for-flat-horizontal-mounting';
   const bx = p => { const b = bb(p.poly); return { a: [b.x0, b.y0, p.z0], b: [b.x1, b.y1, p.z1] } }, list = f => f?.mk || [], kgOf = p => (p.rnd ? Math.PI / 4 * p.L * p.l : Math.abs(area(p.poly)) * (p.z1 - p.z0) / p.e) * p.e / 1e9 * (ELAS[p.m]?.[1] || (p.m === 'verre' ? 2500 : 680));
@@ -221,7 +225,7 @@ const Mk = (() => {
   const attach = (B, f) => { if (!f.mk?.length || f.kind !== 'libre' && f.kind !== 'caisson' && f.kind !== 'table' && !B.parts.length) return B; if (!B.parts.length) return B; B.mk = f.mk.filter(m => MKT[m.t]).map(m => make(B, m)); for (const g of B.mk) { if (g.m.dv) Ent.build(g, B); g.late?.() } for (const g of B.mk) weigh(B, g); if (typeof Ct !== 'undefined') for (const g of B.mk) g.fit?.();        // Stock charge ce fichier sans écran ni contacts
      for (const g of B.mk) B.parts.push(...g.P, ...g.fixP);
      // assemblage libre : la hauteur vient des pièces dessinées, couvercle ou plateau du mécanisme fermé compris
-     if (f.kind === 'libre') { const h = Math.max(...B.parts.filter(p => p.mk).map(p => bx(p).b[1])); if (h > f.H + .05) f.H = r1(h) } return B }; { const b0 = build; build = f => attach(b0(f), f) }
+     if (f.kind === 'libre') { const h = Math.max(...B.parts.filter(p => p.mk).map(p => bx(p).b[1])); if (h > f.H + .05) f.H = r1(h); const o = [0, 2].map(i => { const L = B.parts.filter(p => p.mk && !p.deco).map(p => { const b = bx(p); return [-b.a[i], b.b[i] - (i ? f.D : f.W), p.n] }), a = Math.max(0, ...L.map(q => q[0])), z = Math.max(0, ...L.map(q => q[1])), s = Math.min(a, z), e = Math.max(a, z); return { s: s > .5 ? s : 0, e: e - s > .5 ? e - s : 0, n: L.find(q => Math.max(q[0], q[1]) === e)?.[2] } }); if (o.some(q => q.s || q.e)) B.ov = o } return B }; { const b0 = build; build = f => attach(b0(f), f) }
   { const c0 = Asm.crossing; Asm.crossing = (p, q, ...r) => !p || !q ? true : c0(p, q, ...r) }
   { const h0 = hardware; hardware = Bs => { const M = new Map(); for (const { B, q } of Bs) for (const g of B.mk || []) for (const [n, c, u] of g.hw) { const e = M.get(n); e ? e[1] += c * q : M.set(n, [n, c * q, u]) } return h0(Bs).concat([...M.values()].map(([n, c, u]) => [n, Math.round(c * 1000) / 1000, u])) } }
   // ----- objets posés dessus, et ce qui arrête le mouvement -----

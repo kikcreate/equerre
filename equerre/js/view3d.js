@@ -117,7 +117,7 @@ const V3 = (() => {
   }) }
   function wallFace(r, w) { const g = new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [w.l, 0], ...wallTop(r, w).reverse()].map(q => new THREE.Vector2(q[0], q[1])))), a = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < a.count; i++) u.setXY(i, a.getX(i) / w.l, a.getY(i) / r.h); return g }
   function itemG(P, it, bf, g = new THREE.Group()) {                             // un élément du plan, à sa place
-    const s = itSize(it, P); if (!s) return null; const f = it.f && P.furn.find(q => q.id === it.f); if (f) { const B_ = EpU.room(P, f, bf), q = furn(B_, true), v = B_.sh || [0, 0, 0]; if (B_.f.fil) q.add(Fil.group(B_, false, { floor: -(it.e || 0) })); q.position.set(v[0] - f.W / 2, v[1], v[2] - s[1] / 2); g.add(q); roomFur(g, P, it, f) } else { g.add(obj(it, s[0], s[1], s[2])); if (it.led) { const q = Led.group(it.led, s[0], s[2], s[1]); q.position.set(-s[0] / 2, 0, -s[1] / 2); g.add(q) } } if (it.tr) ghost(g, it.tr); return setG(g, it);
+    const s = itSize(it, P); if (!s) return null; const f = it.f && P.furn.find(q => q.id === it.f); if (f) { const B_ = EpU.room(P, f, bf), q = furn(B_, true), v = B_.sh || [0, 0, 0]; if (B_.f.fil) q.add(Fil.group(B_, false, { floor: -(it.e || 0) })); q.position.set(v[0] - f.W / 2, v[1], v[2] - s[5] / 2); g.add(q); roomFur(g, P, it, f) } else { g.add(obj(it, s[0], s[1], s[2])); if (it.led) { const q = Led.group(it.led, s[0], s[2], s[1]); q.position.set(-s[0] / 2, 0, -s[1] / 2); g.add(q) } } if (it.tr) ghost(g, it.tr); return setG(g, it);
   }
   // meubles placés autour pendant la création (appuis.js) : vus dans la pièce aussi
   function roomFur(g, P, it, f) { for (const n of Ap.inRoom(it, f, P.room)) { const q = furn(Bcache(n.g), true), k = new THREE.Group(); q.position.set(-n.g.W / 2, 0, -n.z[1] / 2); k.add(q); k.position.set(n.lx, n.e - (it.e || 0), n.ly); k.rotation.y = -(n.q.r || 0) * Math.PI / 180; g.add(k) } }
@@ -169,7 +169,7 @@ const V3 = (() => {
   // meuble repère : dessiné comme un meuble de la pièce, sans que ses panneaux soient des pièces du meuble en création ; gardé tel quel pendant un glissé
   function temFur(g, it, s, old) {
     const B = Bcache(Ap.fur(it)), k = old?.children.find(q => q.userData.tm === it.id)?.children[0]; if (k?.userData.tB === B) { movers.push(...k.userData.mvs); return void g.add(k) } const kp = [movers, free, exP, ED, ferL]; [movers, free, exP, ED, ferL] = [[], [], [], null, []]; let q, mvs = []; try { q = furn(B, true); mvs = movers.map(([T, v]) => [T, v, it.id]) } finally { [movers, free, exP, ED, ferL] = kp } movers.push(...mvs);
-    q.traverse(m => { for (const u of ['bp', 'dp', 'k', 'pid', 'ft', 'mk', 'mp', 'mb']) delete m.userData[u] }); q.position.set(-B.f.W / 2, 0, -s[1] / 2); q.userData.tB = B; q.userData.mvs = mvs; g.add(q);
+    q.traverse(m => { for (const u of ['bp', 'dp', 'k', 'pid', 'ft', 'mk', 'mp', 'mb']) delete m.userData[u] }); q.position.set(-B.f.W / 2, 0, -s[5] / 2); q.userData.tB = B; q.userData.mvs = mvs; g.add(q);
   }
   function temHit(e) { if (!temG) return null; const L = ray(e).intersectObject(root, true); for (const h of L) { let n = h.object, id = null, ok = true; if (!n.isMesh || n.userData.hl) continue; for (let q = n; q; q = q.parent) { if (!q.visible) ok = false; if (q.userData.tm) id = q.userData.tm } if (!ok) continue; if (id) return { id, p: h.point.toArray() }; if (n.userData.bp || n.userData.dp) return null } return null }
   // ce que touche le doigt : un mécanisme, un objet ou une pièce

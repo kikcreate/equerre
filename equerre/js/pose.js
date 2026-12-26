@@ -6,7 +6,7 @@ const Pose = (() => {
   // volumes d'un élément : un pavé, ou une boîte par pièce pour une table et un assemblage, dont on peut occuper le vide
   function vols(it, P) {
     const s = itSize(it, P), e = it.e || 0, f = it.f && P.furn.find(f => f.id === it.f), one = [{ x: 0, y: 0, w: s[0] / 2, d: s[1] / 2, a: e, b: e + s[2] }]; if (!f || f.kind === 'caisson') return one;
-    const L = Bcache(f).parts.filter(p => !p.deco).map(p => { const b = bb(p.poly); return { x: (b.x0 + b.x1) / 2 - f.W / 2, y: (p.z0 + p.z1) / 2 - s[1] / 2, w: (b.x1 - b.x0) / 2, d: (p.z1 - p.z0) / 2, a: e + b.y0, b: e + b.y1 } }); return L.length && L.length < 80 ? L : one;
+    const L = Bcache(f).parts.filter(p => !p.deco).map(p => { const b = bb(p.poly); return { x: (b.x0 + b.x1) / 2 - f.W / 2, y: (p.z0 + p.z1) / 2 - s[5] / 2, w: (b.x1 - b.x0) / 2, d: (p.z1 - p.z0) / 2, a: e + b.y0, b: e + b.y1 } }); return L.length && L.length < 80 ? L : one;
   }
   const place = (V, x, y, r) => V.map(v => { const c = rot(v.x, v.y, r); return { ...v, X: x + c[0], Y: y + c[1], r } });
   // recouvrement de deux rectangles tournés le long de chaque axe : { n: axe, k: recouvrement, s: côté où se trouvait a }

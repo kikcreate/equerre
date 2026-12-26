@@ -77,7 +77,7 @@ const mk3 = En => {
 function levels(it) {
   const s = itSize(it, P), o = []; for (const q of Ph.its(P.room)) {
     if (q.id === it.id || !q.f && ['plaf', 'tapis'].includes(OBJ[q.o]?.pos)) continue; const z = itSize(q, P); if (!z) continue; const l = rotP(it.x - q.x, it.y - q.y, -(q.r || 0), [0, 0]), k = Math.abs((((q.r || 0) - (it.r || 0)) % 180 + 180) % 180 - 90) < 45 ? [s[1] / 2, s[0] / 2] : [s[0] / 2, s[1] / 2]; if (Math.abs(l[0]) > z[0] / 2 + k[0] - 5 || Math.abs(l[1]) > z[1] / 2 + k[1] - 5) continue; const f = q.f && P.furn.find(f => f.id === q.f), e = q.e || 0; if (!f) { o.push({ y: topOf(q, P), n: z[3] }); continue }
-    for (const p of Bcache(f).parts) { if (p.deco) continue; const b = bb(p.poly), h = b.y1 - b.y0; if (h > 80 || h > (b.x1 - b.x0) || h > p.z1 - p.z0) continue; if (l[0] + f.W / 2 + k[0] - 5 < b.x0 || l[0] + f.W / 2 - k[0] + 5 > b.x1 || l[1] + z[1] / 2 + k[1] - 5 < p.z0 || l[1] + z[1] / 2 - k[1] + 5 > p.z1) continue; o.push({ y: e + b.y1, n: p.n }, { y: e + b.y0 - s[2], n: p.n, u: 1 }) }
+    for (const p of Bcache(f).parts) { if (p.deco) continue; const b = bb(p.poly), h = b.y1 - b.y0; if (h > 80 || h > (b.x1 - b.x0) || h > p.z1 - p.z0) continue; if (l[0] + f.W / 2 + k[0] - 5 < b.x0 || l[0] + f.W / 2 - k[0] + 5 > b.x1 || l[1] + z[5] / 2 + k[1] - 5 < p.z0 || l[1] + z[5] / 2 - k[1] + 5 > p.z1) continue; o.push({ y: e + b.y1, n: p.n }, { y: e + b.y0 - s[2], n: p.n, u: 1 }) }
   } return o;
 }
 const P3 = mk3({

@@ -95,7 +95,7 @@ const Ordre = (() => {
 
   // ----- sur papier : A4, les cases déjà cochées le restent -----
   function pdf(M) {
-    const W = 210, H = 297, X = 12, R_ = W - 12, INK = '#17212b', MUT = '#4a545d', pages = []; let d, y; const page = () => { pages.push(d = new Dwg(1)); d.text(X, 14, M.f.name.slice(0, 60), pages.length > 1 ? 4 : 7, { a: 's', b: 1, c: INK }); if (pages.length === 1) { d.text(X, 20, `Ordre de fabrication. ${fr(M.f.W)} × ${fr(M.f.H)} × ${fr(M.f.D)} mm, ${pl(M.n, 'pièce')}${M.q > 1 ? `, ${M.q} meubles` : ''}. ${P.name}`.slice(0, 110), 3.3, { a: 's', c: MUT }); y = 28 } else y = 21 }, need = h => { if (y + h > H - 14) page() }; page();
+    const W = 210, H = 297, X = 12, R_ = W - 12, INK = '#17212b', MUT = '#4a545d', pages = []; let d, y; const page = () => { pages.push(d = new Dwg(1)); d.text(X, 14, M.f.name.slice(0, 60), pages.length > 1 ? 4 : 7, { a: 's', b: 1, c: INK }); if (pages.length === 1) { d.text(X, 20, `Ordre de fabrication. ${Hx(M.f).map(v => fr(v)).join(' × ')} mm, ${pl(M.n, 'pièce')}${M.q > 1 ? `, ${M.q} meubles` : ''}. ${P.name}`.slice(0, 110), 3.3, { a: 's', c: MUT }); y = 28 } else y = 21 }, need = h => { if (y + h > H - 14) page() }; page();
     M.PH.forEach((p, i) => {
       need(30); d.rect(X, y, R_ - X, 8, { w: 0, f: INK }); d.text(X + 3, y + 5.6, `${i + 1}. ${p.n}`, 4.4, { a: 's', b: 1, c: '#ffffff' }); if (p.h_ > .05) d.text(R_ - 3, y + 5.6, 'environ ' + Tm.hm(p.h_), 3.4, { a: 'e', c: '#ffffff' }); y += 12.5; for (const l of wrapW(p.T.length ? p.h : p.no, R_ - X, 3.2)) { d.text(X, y, l, 3.2, { a: 's', c: MUT }); y += 4.3 } y += 1; let g = '';
       for (const t of p.T) {

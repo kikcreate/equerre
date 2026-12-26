@@ -254,7 +254,7 @@ function dwgFront(B, S, o = {}) {
   if (!o.fronts) for (const c of B.cells) if (c.leaf && c.node.c === 'tiroirs') { const n = c.node.n || 1, h = (c.y1 - c.y0) / n, V = c.hs && !c.hs.every(v => v === c.hs[0]), Y = i => V ? clamp(c.fy + c.hs.slice(0, i).reduce((a, v) => a + v + f.gap, 0), c.y0, c.y1) : c.y0 + i * h; for (let i = 0; i < n; i++) d.poly(flip(clipL(R(c.x0 + 8, c.x1 - 8, Y(i) + 8, Y(i + 1) - 8), slopes(f))), { w: .18, dash: [1.5, 1] }) }
   if (o.fronts) for (const p of B.parts) if (p.mv && (p.mv.t === 'p' || p.mv.t === 'a' || p.mv.t === 'b') && !p.deco) { const b = bb(p.poly), my = (b.y0 + b.y1) / 2, mx = (b.x0 + b.x1) / 2, q = p.mv.t === 'a' ? [[b.x0, -b.y0], [mx, -b.y1], [b.x1, -b.y0]] : p.mv.t === 'b' ? [[b.x0, -b.y1], [mx, -b.y0], [b.x1, -b.y1]] : p.mv.d < 0 ? [[b.x1, -b.y0], [b.x0, -my], [b.x1, -b.y1]] : [[b.x0, -b.y0], [b.x1, -my], [b.x0, -b.y1]]; if (!p.biais) d.poly(q, { w: .13, dash: [2, 1.2], open: 1, c: '#555555' }) }
   if (o.dims) {
-    cvOf(d, f, 'fac'); d.dim(0, 0, f.W, 0, 14, fr(f.W), 'W'); d.dim(0, -(f.sl ? f.sl.low : f.H), 0, 0, 14, fr(f.sl ? f.sl.low : f.H), f.sl ? 'sl.low' : 'H'); d.dim(f.W, 0, f.W, -(f.sr ? f.sr.low : f.H), 14, fr(f.sr ? f.sr.low : f.H), f.sr ? 'sr.low' : 'H');
+    const W = Hx(f)[0], x = (W - f.W) / 2; cvOf(d, f, 'fac'); d.dim(-x, 0, f.W + x, 0, 14, fr(W), 'W'); d.dim(-x, -(f.sl ? f.sl.low : f.H), -x, 0, 14, fr(f.sl ? f.sl.low : f.H), f.sl ? 'sl.low' : 'H'); d.dim(f.W + x, 0, f.W + x, -(f.sr ? f.sr.low : f.H), 14, fr(f.sr ? f.sr.low : f.H), f.sr ? 'sr.low' : 'H');
     if (f.sl) d.dim(0, -f.H, f.sl.run, -f.H, -7, fr(f.sl.run), 'sl.run'); if (f.sr) d.dim(f.W - f.sr.run, -f.H, f.W, -f.H, -7, fr(f.sr.run), 'sr.run'); if (f.sl && f.sr) d.dim(0, 0, 0, -f.H, -22, fr(f.H), 'H');
     if (f.kind === 'caisson') {
       const root = B.cells[0]; if (root?.node.s === 'c') B.cells.filter(c => c.path.length === 1).forEach(c => d.dim(c.x0, 0, c.x1, 0, 7, fr(c.x1 - c.x0, 1), 'z:' + c.path[0]));
@@ -289,7 +289,7 @@ function dwgTop(B, S, o = {}) {                                                 
 function dwgAsm(B, S, o, v) {                                                     // assemblage vu de côté (1) ou de dessus (2)
   const { f, off } = B, d = new Dwg(S), key = v === 1 ? 0 : 1, L = f.parts.map(p => ({ p, z: Asm.bbx([p]).b[key] })).sort((a, b) => a.z - b.z);
   for (const { p } of L) { const O = Asm.outline(p, v === 1 ? 2 : 0, v === 1 ? 1 : 2, key, off), Z = l => l.map(q => v === 1 ? [f.D - q[0], -q[1]] : q); d.poly(Z(O), { h: O.h?.map(Z), f: matC(p.m), w: .25 }) }
-  if (o.dims) { cvOf(d, f, v === 1 ? 'cote' : 'haut'); if (v === 1) { d.dim(0, 0, f.D, 0, 12, fr(f.D), 'D'); d.dim(f.D, 0, f.D, -f.H, 12, fr(f.H), 'H') } else { d.dim(0, f.D, f.W, f.D, 12, fr(f.W), 'W'); d.dim(f.W, f.D, f.W, 0, 12, fr(f.D), 'D') } } if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, v === 1 ? 'cote' : 'haut', o); return d;
+  if (o.dims) { cvOf(d, f, v === 1 ? 'cote' : 'haut'); const [W, , D] = Hx(f), x = (W - f.W) / 2, z = (D - f.D) / 2; if (v === 1) { d.dim(-z, 0, f.D + z, 0, 12, fr(D), 'D'); d.dim(f.D + z, 0, f.D + z, -f.H, 12, fr(f.H), 'H') } else { d.dim(-x, f.D + z, f.W + x, f.D + z, 12, fr(W), 'W'); d.dim(f.W + x, f.D + z, f.W + x, -z, 12, fr(D), 'D') } } if (o.dims && typeof Cf !== 'undefined') Cf.draw2(d, B, S, v === 1 ? 'cote' : 'haut', o); return d;
 }
 
 // ---------- débit ----------
