@@ -153,7 +153,7 @@ const Asm = (() => {
   function explode(B, base = [0, 0, 0], g0 = '') {
     const gs = new Map(); return B.parts.filter(q => !q.rd).map(q => { const s = q.ref; if (s && !s.par) return { ...clone(s), id: uid(), c: add(sub(s.c, B.off), base), g: g0 || s.g }; let g = g0; if (!g && q.mv) { gs.has(q.mv) || gs.set(q.mv, uid()); g = gs.get(q.mv) } const n = fromB(q, uid(), base); n.g = g; if (s?.cuts) n.cuts = clone(s.cuts).map(({ au, ...c }) => ({ ...c, id: uid() })); return n });
   }
-  const fresh = (n = 'Assemblage', parts = []) => baseF({ name: n, kind: 'libre', parts, tree: cell() });
+  const fresh = (n = 'Assemblage', parts = []) => { const f = baseF({ name: n, kind: 'libre', parts, tree: cell() }); if (parts.length) norm(f); return f };      // vraies dimensions dès le départ, sans attendre le premier dessin
   const withG = (f, ids) => { const gs = new Set(f.parts.filter(p => ids.includes(p.id) && p.g).map(p => p.g)); return f.parts.filter(p => ids.includes(p.id) || (p.g && gs.has(p.g))).map(p => p.id) };
   // guidage : accroche faces, bords et axes des autres pièces, et le sol
   const SN = { fa: 1, bo: 1, mi: 1, so: 1, dc: 1, pa: 1, z: 1 };                      // fonctions de l'aimant : faces, bords, milieux, sol, bords des découpes, pas de 5 mm, portée
