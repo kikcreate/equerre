@@ -3,7 +3,8 @@ const SCALES = [2, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickS = f => SCALES.find(f) || 200;
 const today = () => new Date().toLocaleDateString('fr-FR');
 // meubles à fabriquer : tous sauf ceux marqués « déjà existant », ou un seul
-const usedFurn = (P, only) => (only ? [only] : P.furn.filter(f => !f.dj && !Ph.old(P, f))).map(Ep.use).map(f => ({ f, B: Bcache(f), q: Math.max(1, f.q || 1), name: f.name }));
+let usedFurn = (P, only) => (only ? [only] : P.furn.filter(f => !f.dj && !Ph.old(P, f))).map(Ep.use).map(f => ({ f, B: Bcache(f), q: Math.max(1, f.q || 1), name: f.name }));
+{ const u0 = usedFurn; usedFurn = (P, only) => { const L = u0(P, only); if (!only) L.tous = 1; return L } }
 const bcache = new Map();
 function Bcache(f) { const k = JSON.stringify(f), c = bcache.get(f.id); if (c?.k === k) return c.B; const B = build(f); bcache.set(f.id, { k, B }); return B }
 
@@ -45,6 +46,7 @@ async function makePDF(P, onStep = () => { }, only) {
   { const T = L.flatMap(({ f }) => { const a = Co.lines(f), b = Fi.lines(f), c = Bo.lines(f), et = finitionDe(f); return a.length || b.length || c.length ? [[f.name, 1], ...(a.length ? [['Colle', 2], ...a.map(t => [t])] : []), ...(b.length ? [['Finition', 2], ...b.map(t => [t]), ...et.ét.map((t, i) => [`${i + 1}. ${t}`])] : []), ...(c.length ? [['Bois massif', 2], ...c.map(t => [t])] : [])] : [] }).flatMap(([t, k]) => k ? [[t, k]] : wrap(t, 370, 3.2).map(v => [v, 0])); for (let i = 0; i < T.length; i += 38) page('Colle et finition', '', () => { const d = new Dwg(1); T.slice(i, i + 38).forEach(([t, k], j) => d.text(k ? 14 : 18, 22 + j * 6.4, t, k === 1 ? 4.4 : k ? 3.6 : 3.2, { a: 's', b: k ? 1 : 0 })); pdf.put(d) }) }
   // rails et mécanismes : mesures, efforts, conseils
   { const T = L.flatMap(({ f }) => { const a = Mk.lines(f); return a.length ? [[f.name, 1], ...a.flatMap(g => [[g.n, 2], ...g.L.map(t => [t])])] : [] }).flatMap(([t, k]) => k ? [[t, k]] : wrap(t, 370, 3.2).map(v => [v, 0])); for (let i = 0; i < T.length; i += 38) page('Rails et mécanismes', '', () => { const d = new Dwg(1); T.slice(i, i + 38).forEach(([t, k], j) => d.text(k ? 14 : 18, 22 + j * 6.4, t, k === 1 ? 4.4 : k ? 3.6 : 3.2, { a: 's', b: k ? 1 : 0 })); pdf.put(d) }) }
+  if (!only && P.room.van) Van.pages(page, pdf, wrap);
   for (let i = 0; i < CP.length; i += 4) page('Pièces découpées', '', () => CP.slice(i, i + 4).forEach(({ p, r }, j) => {
     const x = 14 + (j % 2) * 200, y = 22 + Math.floor(j / 2) * 126, b = bb(r.p), S = Math.max((b.x1 - b.x0) / 104, (b.y1 - b.y0) / 92, 1); lab(x, y - 3, `${p.rep}  ${p.n}, × ${p.q}`); put(Asm.dwgPart(r, S), x, y, 118, 108); const d = new Dwg(1); let Y = y + 4; const T = (s, o) => wrap(s, 64, 2.6).forEach(l => { if (Y < y + 116) d.text(x + 124, Y, l, 2.6, { a: 's', ...o }); Y += 3.7 });
     T(`${fr(p.L, 1)} × ${fr(p.l, 1)} × ${fr(p.e, 1)} mm, ${MATS[p.m].n}`, { b: 1 }); T('Vu de la face A, mesures depuis les bords gauche et bas'); Y += 2; r.cuts.forEach((c, k) => { T(`${k + 1}. ${Asm.cutText(r, c)}`); Y += 1 }); pdf.put(d);

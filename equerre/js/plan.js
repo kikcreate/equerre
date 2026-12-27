@@ -35,7 +35,7 @@ function dwgRoom(P, S, o = {}) {
       if (q.t === 'porte2') { leaf(a, q.l / 2, 1); leaf(b, q.l / 2, -1) } else q.inv ? leaf(b, q.l, -1) : leaf(a, q.l, 1);
     }
   }
-  lay('ouv'); if (r.sl && mur) for (const i in r.sl) { const w = W[i], z = r.sl[i]; if (!w) continue; const p = slArea(r, w, z.run); if (p.length > 2) { d.poly(p, { f: '#eef2f7', w: 0 }); for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length], dd = q => (q[0] - w.a[0]) * w.n[0] + (q[1] - w.a[1]) * w.n[1]; if (Math.abs(dd(a) - z.run) < 1 && Math.abs(dd(b) - z.run) < 1) d.line(a[0], a[1], b[0], b[1], .25, { c: '#5b6b7d', dash: [3, 1.5] }) } const m = [w.a[0] + w.u[0] * w.l / 2 + w.n[0] * 3.5 * S, w.a[1] + w.u[1] * w.l / 2 + w.n[1] * 3.5 * S]; let a = Math.atan2(w.u[1], w.u[0]) * 180 / Math.PI; if (a > 90) a -= 180; if (a <= -90) a += 180; d.text(m[0], m[1], 'Sous-pente, h ' + fr(z.h), 2, { r: a, c: '#5b6b7d' }) } }
+  lay('ouv'); if (r.van && mur) Van.sous(d, r, o); if (r.sl && mur && !r.van) for (const i in r.sl) { const w = W[i], z = r.sl[i]; if (!w) continue; const p = slArea(r, w, z.run); if (p.length > 2) { d.poly(p, { f: '#eef2f7', w: 0 }); for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length], dd = q => (q[0] - w.a[0]) * w.n[0] + (q[1] - w.a[1]) * w.n[1]; if (Math.abs(dd(a) - z.run) < 1 && Math.abs(dd(b) - z.run) < 1) d.line(a[0], a[1], b[0], b[1], .25, { c: '#5b6b7d', dash: [3, 1.5] }) } const m = [w.a[0] + w.u[0] * w.l / 2 + w.n[0] * 3.5 * S, w.a[1] + w.u[1] * w.l / 2 + w.n[1] * 3.5 * S]; let a = Math.atan2(w.u[1], w.u[0]) * 180 / Math.PI; if (a > 90) a -= 180; if (a <= -90) a += 180; d.text(m[0], m[1], 'Sous-pente, h ' + fr(z.h), 2, { r: a, c: '#5b6b7d' }) } }
   lay('mur'); const tech = [];
   for (const it of inOrder(r.it)) {
     const s = itSize(it, P); if (!s) continue; if (!it.f && OBJ[it.o]?.sy) { tech.push(it); continue } const c = corners(it, P), sel = o.sel?.k === 'it' && o.sel.id === it.id, col = sel ? '#c4301c' : it.f ? '#1d3a5f' : '#767c82', f = it.f && P.furn.find(q => q.id === it.f), pt = (x, y) => rotP(x * s[0] / 2, y * s[1] / 2, it.r || 0, [it.x, it.y]), L = (a, b, w = .18) => d.line(a[0], a[1], b[0], b[1], w, { c: col });
@@ -58,7 +58,7 @@ function dwgRoom(P, S, o = {}) {
   }
   if (o.sel?.k === 'it') { const it = r.it.find(q => q.id === o.sel.id), s = it && itSize(it, P); if (s && !o.noc) for (const { j, p, u, b } of freeD(it, P)) d.dim(p[0], p[1], p[0] + u[0] * b, p[1] + u[1] * b, b < 19 * S ? 6 : 0, fr(b), `fr:${j}:${b}`);
     if (s && canSize(it, P)) for (const [t, x, y, ro, ok] of [['iw', s[0] > 30 * S ? -s[0] / 4 : 0, s[1] / 2 - 2.2 * S, 0, s[1] > 11 * S], ['id', -s[0] / 2 + 2.2 * S, s[1] > 30 * S ? -s[1] / 4 : 0, -90, s[0] > 14 * S]]) { if (!ok) continue; let a = (((it.r || 0) + ro) % 180 + 180) % 180; if (a > 90) a -= 180; const v = fr(t === 'iw' ? s[0] : s[1]), c = rotP(x, y, it.r || 0, [it.x, it.y]), q = a * Math.PI / 180; d.text(c[0] - Math.sin(q) * .9 * S, c[1] + Math.cos(q) * .9 * S, v, 2.6, { r: a, b: 1, c: '#1d4f91', ed: t }) } }
-  return d;
+  if (r.van && mur) Van.sur(d, r, o); return d;
 }
 
 const Plan = (() => {

@@ -40,6 +40,8 @@ const ref=await E.evaluate(()=>{const out=[];const P0=P;let i=0;const add=(n,fur
  {const f=TPL.commode[1](),B=build(f),K=[...new Set(B.parts.filter(p=>/^Façade de tiroir|^Porte/.test(p.n)).map(p=>p.k))];K.forEach((k,x)=>{const [a,kk]=k.split('|'),n=a?a.split('.').reduce((n,i)=>n.k[i],f.tree):f;(n.po??={})[kk]={hd:['rj','push','rb','prof','rf'][x%5]}});add('poignee-seules',[f])}
  for(const t of Object.keys(MURT))for(const k of ['chaut','biblio'])for(const h of [0,1]){const f=TPL[k][1](),B=build(f),I=[...Jt.pids(B)].filter(([p])=>p.cat!=='facade'&&p.cat!=='tiroir');f.mur={t,s:'moi',h,px:[]};let j=0;for(const y of ['equ','con','pla','tas','vis'])for(const [,id] of I.slice(0,9)){const it={id:'x'+j++,t:y,k:id,s:j%2?1:-1,u:j*20-80,w:'agd'[j%3]};if(murIt(B,it))f.mur.px.push(it)}add('murmoi'+t+k+h,[{...f,q:1+h}])}
  {const f=exSample();f.parts.forEach((p,i)=>{p.cuts=[Fo.gen({id:'s'+i,k:'forme',sh:Object.keys(Fo.G)[i%16],w:60,h:45,a:i*20,x:0,y:0,d:0,s:1},[0,0]),{id:'r'+i,k:'rect',u:'autre',x:0,y:60,w:80,h:8,d:8,dz:i%2?3:0,s:1}]});add('formes',[f])}
+ // verrous de route du mode van (version 30)
+ for(const v of ['push','comp','aim'])for(const k of ['commode','cbas','dressing','vcuis','vhaut']){const f=TPL[k][1]();f.vl=v;add('verrou-'+v+k,[{...f,q:2}])}
  // ralentisseurs (version 27) : tout le meuble, ou une façade sur deux
  for(const k in TPL){const f=TPL[k][1]();f.ral=1;if(k.length%2)f.hd='push';add('ral-'+k,[f])}
  // laqué de couleur libre

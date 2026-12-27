@@ -58,6 +58,7 @@ const Guide = (() => {
       ['Corriger une alerte', 'chevauchement chevauche reparer solution traverse automatique', 'Touchez la pastille, puis « Corriger ». L’appli dessine plusieurs solutions, vous choisissez, puis « Appliquer ». « Corriger les problèmes de place » les traite ensemble. Tout s’annule.', 'meubles', '.alr', { f: 1 }],
       ['Dicter une note', 'voix micro parler remarque', 'Touchez « Note dictée », parlez, relisez, enregistrez. Un micro apparaît aussi dans les champs de texte.', 'meubles', '[data-mic=furn]', { f: 1 }]]],
     ['Plan', [
+      ['Aménager un van ou un fourgon', 'vehicule camping car lit cuisine poids homologation', 'Touchez « Aménager un van », choisissez le véhicule puis un aménagement type. « Jour » et « Nuit » replient ou ouvrent les lits.', 'plan', '[data-van=menu]'],
       ['Dessiner la pièce', 'mur dimension forme angle', 'Touchez « Dimensions de la pièce » pour une forme simple, ou « Dessiner » pour tracer les murs.', 'plan', '[data-x=room]', { v: '2d' }],
       ['Ajouter une porte ou une fenêtre', 'ouverture', 'Touchez « Porte ou fenêtre », choisissez le modèle, puis glissez-la sur son mur.', 'plan', '[data-x=open]'],
       ['Placer un meuble ou un objet', 'poser catalogue', 'Touchez « Catalogue » pour un objet ou un modèle, ou « Mes meubles » pour un meuble du projet.', 'plan', '[data-x=obj]'],

@@ -62,7 +62,7 @@ function symbol(it, w, d, h) {
 const isSoft = it => !!OBJ[it.o]?.soft, zOrd = it => { const p = it.f ? '' : OBJ[it.o]?.pos; return p === 'tapis' ? -1e6 : p === 'plaf' ? 1e6 : (it.e || 0) }, inOrder = L => [...L].sort((a, b) => zOrd(a) - zOrd(b));
 // ce qui se trouve sous un objet posé
 const topOf = (it, P) => { const s = itSize(it, P), o = OBJ[it.o]; return (it.e || 0) + (it.f ? s[2] : o?.top ? o.top(s[2]) : s[2]) };
-function under(it, P) { let b = null; for (const q of P.room.it) { if (q.id === it.id || q.on || !Ph.same(it, q, P.room) || !q.f && ['plaf', 'tapis', 'sur'].includes(OBJ[q.o]?.pos) || !q.f && OBJ[q.o]?.pos === 'mur' && !OBJ[q.o].top) continue; const s = itSize(q, P); if (!s) continue; const l = rotP(it.x - q.x, it.y - q.y, -(q.r || 0), [0, 0]); if (Math.abs(l[0]) <= s[0] / 2 && Math.abs(l[1]) <= s[1] / 2 && topOf(q, P) < 2000 && (!b || topOf(q, P) > topOf(b, P))) b = q } return b }
+function under(it, P) { let b = null; for (const q of P.room.it) { if (q.id === it.id || q.on || !Ph.same(it, q, P.room) || !q.f && ['plaf', 'tapis', 'sur'].includes(OBJ[q.o]?.pos) || !q.f && OBJ[q.o]?.pos === 'mur' && !OBJ[q.o].top || P.room.van && (q.e || 0) > 1000) continue; const s = itSize(q, P); if (!s) continue; const l = rotP(it.x - q.x, it.y - q.y, -(q.r || 0), [0, 0]); if (Math.abs(l[0]) <= s[0] / 2 && Math.abs(l[1]) <= s[1] / 2 && topOf(q, P) < 2000 && (!b || topOf(q, P) > topOf(b, P))) b = q } return b }
 function restack(P) { for (const it of P.room.it) if (it.on) { const u = under(it, P); it.e = u ? topOf(u, P) : 0 } }
 
 // ---------- objets ----------
@@ -348,6 +348,7 @@ O_('bloc', 'repere', 'Volume libre', 600, 600, 600, 'a:Couleur=grisc', q => { co
 
 // ---------- meubles à fabriquer ----------
 Object.assign(MATS, {
+  peupl: { n: 'Contreplaqué peuplier', c: '#ead9b8', g: 1 },
   cachem: { n: 'Mélaminé cachemire', c: '#d8cbbb', g: 0 }, chgris: { n: 'Chêne gris plaqué', c: '#a99a86', g: 1 }, frene: { n: 'Frêne plaqué', c: '#e0cba6', g: 1 }, merisier: { n: 'Merisier plaqué', c: '#b06f45', g: 1 }, teck: { n: 'Teck', c: '#a8733f', g: 1 },
   mdfbc: { n: 'MDF laqué blanc', c: '#fafaf8', g: 0 }, mdfgr: { n: 'MDF laqué gris', c: '#8b9296', g: 0 }, mdfno: { n: 'MDF laqué noir', c: '#1f2022', g: 0 }, mdfro: { n: 'MDF laqué rose poudré', c: '#d9b0a6', g: 0 }, mdfmo: { n: 'MDF laqué moutarde', c: '#cf9d38', g: 0 }, mdfsa: { n: 'MDF laqué vert sapin', c: '#2f5144', g: 0 }, beton: { n: 'Stratifié béton', c: '#a3a19c', g: 0 }, marbre: { n: 'Stratifié marbre blanc', c: '#e9e7e3', g: 0 }
 });
