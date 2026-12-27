@@ -118,7 +118,7 @@ function toolRoom() { toast('Tracez le contour de la pièce, un doigt ou le styl
 function toolRect(it) {
   toast('Tracez la place au sol : posez un coin, glissez jusqu’au coin opposé.', 6000); Plan.tool = { k: 'rect', cb: z => {
     if (z.w < 30 || z.d < 30) return toast('Le tracé est trop petit.'); const put = q => { q.x = z.x; q.y = z.y; q.r = z.r }; if (it) return void (edit(() => { put(it); sizeIt(it, P, z.w, z.d) }), Plan.sel = { k: 'it', id: it.id }, drawP());
-    catalog({ all: 1, title: `Que placer ici ? ${fr(z.w)} × ${fr(z.d)} mm`, size: [z.w, 0, z.d], pick(k, f) { const q = k === 'o' ? f : { id: uid(), f: f.id }; if (k !== 'o' && k !== 'f') return; edit(() => { if (k === 'f') { if (f.kind === 'libre') delete q.w; P.furn.push(f) } put(q); P.room.it.push(Ph.tag(q)); const o = OBJ[q.o]; if (o) q.e = o.pos === 'plaf' ? P.room.h - itSize(q, P)[2] : o.e || 0; if (o?.pos === 'sur') q.on = 1 }); Plan.sel = { k: 'it', id: q.id }; drawP() } });
+    catalog({ all: 1, title: `Que placer ici ? ${fr(z.w)} × ${fr(z.d)} mm`, size: [z.w, 0, z.d], pick(k, f) { const q = k === 'o' ? f : { id: uid(), f: f.id }; if (k !== 'o' && k !== 'f') return; edit(() => { if (k === 'f') { if (f.kind === 'libre') delete q.w; P.furn.push(f) } put(q); P.room.it.push(Ph.tag(q)); const o = OBJ[q.o]; if (o) q.e = o.pos === 'plaf' ? Mz.haut(P.room, q) - itSize(q, P)[2] : o.e || 0; Mz.pose(q, P.room); if (o?.pos === 'sur') q.on = 1 }); Plan.sel = { k: 'it', id: q.id }; drawP() } });
   } }; drawP();
 }
 

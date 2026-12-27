@@ -58,5 +58,5 @@ Object.assign(Van, (() => {
   const entrer = () => { const g = Van.geo(V_()); E = { p: P.id, x: 260, y: g.W / 2, h: g.H > 1700 ? 'd' : 'a', s: 1, d: 0 } };
   const dedansB = () => !V_() || pv !== '3d' ? '' : E ? `<div class="seg" role="group" aria-label="Hauteur des yeux">${Object.entries(H).map(([k, q]) => `<button data-oe="${k}" class="${E.h === k ? 'on' : ''}" aria-pressed="${E.h === k}">${q[0]}</button>`).join('')}</div><button class="b" data-oe="av">Avancer</button><button class="b" data-oe="re">Reculer</button><button class="b on" data-oe="x">Sortir</button>` : `<button class="b" data-oe="in">${ic('oeil' in IC ? 'oeil' : 'van')}Dedans</button>`;
   document.addEventListener('click', e => { const k = e.target.closest?.('[data-oe]')?.dataset.oe; if (!k) return; if (k === 'in') { entrer(); toast('Glissez pour regarder autour de vous. Pincez pour avancer ou reculer.', 5000) } else if (k === 'x') E = null; else if (k === 'av') pas(300); else if (k === 're') pas(-300); else if (E) E.h = k; if (k === 'av' || k === 're') return V3.req(); drawP(); V3.req() });
-  return { oeil, dedansB, entrer, dedans: () => !!E };
+  return { oeil, dedansB, entrer, dedans: () => !!E, dehors() { E = null } };
 })());

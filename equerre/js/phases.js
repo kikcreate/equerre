@@ -2,7 +2,7 @@
 // P.room.ph = { l: [{ id, n, fin? }], v: phase affichée ('' = tout), c: 1 si ce qu'on ajoute reste dans les phases suivantes, av: id de l'état existant }
 // Un élément porte ph: [ids]. Sans ph, il est dans toutes les phases.
 const Ph = (() => {
-  const has = (q, id) => !q?.ph || q.ph.includes(id), cur_ = r => r?.ph?.l.find(q => q.id === r.ph.v), inP = (r, L) => cur_(r) ? L.filter(q => has(q, r.ph.v)) : L, its = r => { const L = inP(r, r.it); return Ty.any(r) ? L.filter(q => Ty.vis(r, q)) : L }, ops = r => Ty.off(r, 'ouv') ? [] : inP(r, r.op);
+  const has = (q, id) => !q?.ph || q.ph.includes(id), cur_ = r => r?.ph?.l.find(q => q.id === r.ph.v), inP = (r, L) => cur_(r) ? L.filter(q => has(q, r.ph.v)) : L, its = r => { const L = Mz.its(r, inP(r, r.it)); return Ty.any(r) ? L.filter(q => Ty.vis(r, q)) : L }, ops = r => Ty.off(r, 'ouv') ? [] : inP(r, r.op);
   const FD = { sol: 'chene', mur: 'blanc' }, fin = (r, id = r?.ph?.v) => r?.ph?.l.find(q => q.id === id)?.fin || r?.fin || FD, finW = r => { const p = cur_(r); return p ? p.fin ||= clone(r.fin || FD) : r.fin ||= { ...FD } };
   // le projet vu dans une phase : mêmes éléments, liste réduite
   const view = (P, id = P?.room?.ph?.v) => { const r = P?.room, p = r?.ph?.l.find(q => q.id === id); if (!p && !Ty.any(r)) return P; const F = L => p ? L.filter(q => has(q, id)) : L; return { ...P, room: { ...r, it: F(r.it).filter(q => Ty.vis(r, q)), op: Ty.off(r, 'ouv') ? [] : F(r.op), nt: Ty.off(r, 'not') ? [] : F(r.nt || []), ...(p ? { ph: undefined, phv: id, fin: p.fin || r.fin } : {}) } } };

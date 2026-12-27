@@ -70,7 +70,7 @@ const mk3 = En => {
   function up(e) { const g = G; G = null; hud(''); cancelAnimationFrame(raf); if (!g) return; if (g.m) return after(); if (g.q) return coteEd($(En.host), g.q.x + g.q.w / 2, g.q.y + 17, g.q.v, g.q.set); if (g.mv) tap(e) }
   function cancel() { const g = G; G = null; hud(''); cancelAnimationFrame(raf); if (g?.m) { undoM(); En.back0() } }
   const tap = En.tap;
-  return { item, paint, down, move, up, cancel, tap, set hud(f) { hud = f }, get _h() { return hands }, get _p() { return pills }, get G() { return G } };
+  return { En, along, plane, segD, item, paint, down, move, up, cancel, tap, set hud(f) { hud = f }, get _h() { return hands }, get _p() { return pills }, get G() { return G } };
 };
 // ---------- dans la pièce ----------
 // surfaces au-dessus ou au-dessous desquelles un objet peut se poser : dessus, dessous et étagères des autres éléments
@@ -81,10 +81,10 @@ function levels(it) {
   } return o;
 }
 const P3 = mk3({
-  item: () => Plan.sel?.k === 'it' ? P.room.it.find(q => q.id === Plan.sel.id) : null, all: () => Ph.its(P.room), lkAll: () => P.room.lk, lock: it => isLk(it, P), top: () => P.room.h, back: it => backSide(it, P), free: it => freeD(it, P), fr: (j, b, n) => planDim(`fr:${j}:${b}`, n), field: (k, v) => fieldP('it.' + k, v), host: '#pview', busy: () => Pip.on || Cotes.tool, hit: (e, r) => V3.room3.hit(e, r), riders: id => Plan.riders(id), stack() { const it = P3.item(), u = it?.on && P3.G?.h?.t === 'm' && under(it, P); if (u === null || u && Math.abs(topOf(u, P) - it.e) > 1) delete it.on; restack(P) },   // tiré par une flèche, un objet garde sa hauteur
+  item: () => Plan.sel?.k === 'it' ? P.room.it.find(q => q.id === Plan.sel.id) : null, all: () => Ph.its(P.room), lkAll: () => P.room.lk, lock: it => isLk(it, P), top: () => { const it = P3.item(); return Mz.str(it) ? 3e4 : Mz.z0(P.room, it) + Mz.haut(P.room, it) }, back: it => backSide(it, P), free: it => freeD(it, P), fr: (j, b, n) => planDim(`fr:${j}:${b}`, n), field: (k, v) => fieldP('it.' + k, v), host: '#pview', busy: () => Pip.on || Cotes.tool, hit: (e, r) => V3.room3.hit(e, r), riders: id => Plan.riders(id), stack() { const it = P3.item(), u = it?.on && P3.G?.h?.t === 'm' && under(it, P); if (u === null || u && Math.abs(topOf(u, P) - it.e) > 1) delete it.on; restack(P) },   // tiré par une flèche, un objet garde sa hauteur
    back0: () => drawP(), len: (...a) => Plan.snapLen(...a),
-  redo(it, mk) { const T = V3.room3; if (mk) T.remake(it.f ? P.room.it.filter(q => q.f === it.f) : [it]); T.place(Ph.its(P.room)) },
+  redo(it, mk) { const T = V3.room3; if (mk) T.remake(it.f ? P.room.it.filter(q => q.f === it.f) : [it]); T.place(P.room.niv ? Ph.P(P).room.it : Ph.its(P.room)) },
   move(it, g, vk, x, y) { const b = bb(P.room.pts); it.x = clamp(x, b.x0 - 1500, b.x1 + 1500); it.y = clamp(y, b.y0 - 1500, b.y1 + 1500); return Pose.glide(it, P, vk, g.gl ||= { p: [...g.c] }) },
-  lift(it, g, v, vk) { delete it.on; const s = itSize(it, P); let b = null; v = clamp(v, 0, Math.max(0, P.room.h - s[2])); for (const q of [{ y: 0, n: 'le sol' }, ...levels(it)]) if (q.y > -1 && Math.abs(q.y - v) < 12 / vk && (!b || Math.abs(q.y - v) < Math.abs(b.y - v))) b = q; it.e = b && Plan.snapOn ? r1(b.y) : Math.round(v / 5) * 5; return `À ${fr(it.e, 1)} mm du sol${b && Plan.snapOn ? b.y ? `, ${b.u ? 'sous' : 'posé sur'} « ${b.n} »` : ', posé au sol' : ''}` },
-  tap: e => { if (Pip.on) return Pip.hit3(e); if (Cotes.tool) return Cotes.tap3(e); const c = Cotes.hit3(V3.room3.loc(e)); if (c) { Plan.sel = { k: 'ct', id: c }; panelP(); return V3.req() } const h = V3.room3.hit(e, 12); Plan.sel = h ? { k: 'it', id: h.id } : null; panelP(); V3.req() }
+  lift(it, g, v, vk) { delete it.on; const s = itSize(it, P); let b = null; const z0 = Mz.z0(P.room, it), st = Mz.str(it); v = clamp(v, st ? -3e3 : z0, st ? 3e4 : Math.max(z0, z0 + Mz.haut(P.room, it) - s[2])); for (const q of [{ y: z0, n: 'le sol' }, ...levels(it)]) if (q.y > z0 - 1 && Math.abs(q.y - v) < 12 / vk && (!b || Math.abs(q.y - v) < Math.abs(b.y - v))) b = q; it.e = b && Plan.snapOn ? r1(b.y) : Math.round(v / 5) * 5; return `À ${fr(it.e - z0, 1)} mm du sol${b && Plan.snapOn ? b.y - z0 ? `, ${b.u ? 'sous' : 'posé sur'} « ${b.n} »` : ', posé au sol' : ''}` },
+  tap: e => { if (Pip.on) return Pip.hit3(e); if (Cotes.tool) return Cotes.tap3(e); const c = Cotes.hit3(V3.room3.loc(e)); if (c) { Plan.sel = { k: 'ct', id: c }; panelP(); return V3.req() } const h = V3.room3.hit(e, 12); Plan.sel = h ? { k: 'it', id: h.id } : null; Mz.suit(h && P.room.it.find(q => q.id === h.id)) ? drawP() : panelP(); V3.req() }
 });

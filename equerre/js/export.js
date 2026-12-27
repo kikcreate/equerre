@@ -16,11 +16,11 @@ async function makePDF(P, onStep = () => { }, only) {
   const page = (title, scale, draw) => pages.push({ title, scale, draw });
   const put = (d, x, y, w, h) => { const b = d.box(), S = d.S; pdf.put(d, x + (w - b.w / S) / 2 - b.x / S, y + (h - b.h / S) / 2 - b.y / S) };
   const lab = (x, y, s) => pdf.put(new Dwg(1).text(x, y, s, 3.6, { a: 's', b: 1 }));
-  const L = usedFurn(P, only), hasRoom = !only && (P.room.it.length || P.room.op.length), bf = Bcache; cutList(L); const nP = (hasRoom ? P.room.ph?.l.length || 1 : 0) + L.length + 1; let iP = 0; const pas = t => onStep(t, iP++, nP);
-  if (hasRoom) for (const ph of P.room.ph?.l || [null]) {
-    const Q = ph ? Ph.P(P, ph.id) : P; await pas(ph ? 'Vue de la pièce, ' + ph.n : 'Vue de la pièce'); let im = null; try { im = await V3.shot({ P: Q, bf }, 1500, 900, 0) } catch { }
+  const L = usedFurn(P, only), hasRoom = !only && (P.room.it.length || P.room.op.length), bf = Bcache; cutList(L); const nP = (hasRoom ? (P.room.ph?.l.length || 1) * Mz.pages(P).length : 0) + L.length + 1; let iP = 0; const pas = t => onStep(t, iP++, nP);
+  if (hasRoom) for (const ph of P.room.ph?.l || [null]) for (const nl of Mz.pages(P)) {
+    const Q0 = ph ? Ph.P(P, ph.id) : P, Q = nl ? Mz.au(Q0, nl.id) : Q0, nt = nl ? ', ' + nl.n : ''; await pas(ph ? 'Vue de la pièce, ' + ph.n : 'Vue de la pièce'); let im = null; try { im = await V3.shot({ P: Q, bf }, 1500, 900, 0) } catch { }
     const mk = S => dwgRoom(Q, S, { dims: true, B: bf }), S = pickS(S => { const b = mk(S).box(); return b.w / S < (im ? 215 : 390) && b.h / S < 235 });
-    page('Plan de la pièce' + (ph ? ', ' + ph.n : ''), '1:' + S, () => { put(mk(S), 12, 14, im ? 220 : 396, 240); if (im) pdf.put(new Dwg(1).img(238, 40, 170, 102, im)); if (im) lab(238, 36, 'Vue d’ensemble'); pdf.put(new Dwg(1).text(238, 152, `Hauteur sous plafond : ${fr(P.room.h)} mm`, 3.2, { a: 's' })); const H = Ty.hidden(P.room), t = H.length ? 'Calques masqués : ' + H.join(', ') : ''; if (t) pdf.put(new Dwg(1).text(14, 258, t, 2.6, { a: 's', c: '#5b6b7d' })) });
+    page((nl ? 'Plan' : 'Plan de la pièce') + nt + (ph ? ', ' + ph.n : ''), '1:' + S, () => { put(mk(S), 12, 14, im ? 220 : 396, 240); if (im) pdf.put(new Dwg(1).img(238, 40, 170, 102, im)); if (im) lab(238, 36, 'Vue d’ensemble'); pdf.put(new Dwg(1).text(238, 152, `Hauteur sous plafond : ${fr(nl?.h || P.room.h)} mm`, 3.2, { a: 's' })); const H = Ty.hidden(P.room), t = H.length ? 'Calques masqués : ' + H.join(', ') : ''; if (t) pdf.put(new Dwg(1).text(14, 258, t, 2.6, { a: 's', c: '#5b6b7d' })) });
   }
   for (const { f, B, q } of L) {
     await pas(f.name); let im = null, im2 = null, im3 = null; try { if (B.parts.length > 2) { cutList(L); im3 = await V3.shot({ B }, 1500, 950, 0, .6, { ex: .7, lab: 1 }) } im = await V3.shot({ B }, 900, 780, 0); if (B.parts.some(p => p.mv)) im2 = await V3.shot({ B }, 900, 780, .8, .45) } catch { }
@@ -61,7 +61,7 @@ async function makePDF(P, onStep = () => { }, only) {
   }); return pdf.blob();
 }
 function makeDXF(P, only) {
-  const files = [], L = usedFurn(P, only); cutList(L); if (!only && (P.room.it.length || P.room.op.length)) for (const ph of P.room.ph?.l || [null]) files.push({ name: `plan-piece${ph ? '-' + slug(ph.n) : ''}.dxf`, data: dwgRoom(ph ? Ph.P(P, ph.id) : P, 50, { dims: 1, B: Bcache }).dxf() });
+  const files = [], L = usedFurn(P, only); cutList(L); if (!only && (P.room.it.length || P.room.op.length)) for (const ph of P.room.ph?.l || [null]) for (const nl of Mz.pages(P)) files.push({ name: `plan-${nl ? slug(nl.n) : 'piece'}${ph ? '-' + slug(ph.n) : ''}.dxf`, data: dwgRoom((Q => nl ? Mz.au(Q, nl.id) : Q)(ph ? Ph.P(P, ph.id) : P), 50, { dims: 1, B: Bcache }).dxf() });
   const seen = {}; for (const { f, B } of L) { let n = slug(f.name); seen[n] = (seen[n] || 0) + 1; if (seen[n] > 1) n += '-' + seen[n]; const S = 20, g = 700, a = new Dwg(S).add(dwgFront(B, S, { fronts: 1, dims: 1 })).add(dwgFront(B, S, { dims: 1 }), f.W + g).add(dwgSide(B, S, { dims: 1 }), 2 * (f.W + g)).add(dwgTop(B, S, { dims: 1 }), 0, g); files.push({ name: n + '.dxf', data: a.dxf() }) }
   if (L.length) files.push({ name: 'percages.csv', data: Jt.csv(L) });
   cutParts(L).forEach(({ p, r }) => files.push({ name: `piece-${p.rep}-${slug(p.n)}.dxf`, data: Asm.dwgPart(r, 4).dxf() }));

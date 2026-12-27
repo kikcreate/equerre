@@ -17,7 +17,7 @@ const Lk = (() => {
     for (const a of O[0]) {
       const f = P.furn.find(q => q.id === a.id); if (!f || f.kind !== a.kind || f.vn !== a.vn || pq(a) === pq(f)) continue;
       if (isA(f)) {
-        const was = new Set(a.parts.map(p => p.id)), more = f.parts.some(p => !was.has(p.id)), geo = p => pq([p.p, p.t, p.c, p.r]), all = p => { const { lk, g, ex, ...q } = p; return pq(q) };
+        const was = new Set(a.parts.map(p => p.id)), more = f.parts.some(p => !was.has(p.id)), geo = p => pq([p.p, p.t, p.c, p.r]), all = p => { const { lk, g, ex, tr, ...q } = p; return pq(q) };
         for (const p of a.parts) { if (!p.lk) continue; const n = f.parts.find(q => q.id === p.id); if (n && !n.lk || n && geo(n) === geo(p) && (p.lk < 2 || all(n) === all(p))) continue; hit.push([p.n, p.id, more && !n || more && p.p.length + geo(p).length !== p.p.length + geo(n).length]); fid = f.id; if (!hit.at(-1)[2]) { const i = f.parts.indexOf(n); if (n) f.parts[i] = p; else f.parts.splice(Math.min(a.parts.findIndex(q => q.id === p.id), f.parts.length), 0, p) } }
       } else { const A = elts(a); if (!A.o.length) continue; const N = elts(f); for (const e of A.o) { const L = N.M.get(e.k), same = N.o.find(q => q.k === e.k), ok = q => q.g === e.g && (e.lk < 2 || q.a === e.a); if (L && !same && pq(L.map(bx)) === e.g || same && ok(same) || N.o.some(q => q.k !== e.k && ok(q))) continue; hit.push([e.n, e.k, 1]); fid = f.id } }
     }

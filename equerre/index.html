@@ -14,7 +14,7 @@
   <div id="pj"><button id="pname" title="Renommer le projet"></button><span id="pstate"></span></div>
   <nav id="modes" aria-label="Espaces de travail"></nav>
   <div class="grow"></div>
-  <button class="ib" id="cam" aria-label="Capturer la vue pour le rapport" title="Capturer la vue pour le rapport"></button><button class="ib" id="undo" aria-label="Annuler"></button><button class="ib" id="redo" aria-label="Rétablir"></button>
+  <button class="ib" id="cam" aria-label="Capturer la vue pour le rapport" title="Capturer la vue pour le rapport"></button><button class="ib" id="vis" aria-label="Voir sans les boutons" title="Voir sans les boutons"></button><button class="ib" id="undo" aria-label="Annuler"></button><button class="ib" id="redo" aria-label="Rétablir"></button>
   <button class="b pri" id="send"></button>
   <claude-comment></claude-comment><claude-share></claude-share>
 </header>
@@ -39,6 +39,7 @@
 <div id="pho" class="split" hidden><div class="stage"><div class="sbar"><button class="ib" data-k="back" aria-label="Fermer" id="phx"></button><b id="pht"></b></div><div class="view" id="phv"><img id="phi" alt=""><canvas id="c4"></canvas><svg id="phs"></svg></div></div><aside class="panel" id="phb"></aside></div>
 <div id="ren" class="split" hidden><div class="stage"><div class="sbar"><button class="ib" data-k="back" aria-label="Fermer" id="rnx"></button><b id="rnt"></b><span style="flex:1"></span><button class="b" data-k="pres" id="rnpr"></button></div><div class="view" id="rnv"><canvas id="rcv" aria-label="Image réaliste"></canvas><div id="rnp" role="status" hidden></div></div></div><aside class="panel" id="rnb"></aside></div>
 <div id="pre" tabindex="-1" hidden><img alt=""><div class="pt"><b></b><small></small></div><button class="ib" data-k="quit" aria-label="Quitter la présentation"></button><button class="ib" data-k="prev" aria-label="Image précédente"></button><button class="ib" data-k="next" aria-label="Image suivante"></button></div>
+<div id="cpr" tabindex="-1" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
 <input type="file" id="fcap" accept="image/*" hidden><input type="file" id="fimg" accept="image/*" hidden><input type="file" id="fprj" accept=".json,application/json" hidden>
@@ -61,6 +62,7 @@
 <script src="js/motifs.js"></script>
 <script src="js/types.js"></script>
 <script src="js/phases.js"></script>
+<script src="js/maison.js"></script>
 <script src="js/cotes.js"></script>
 <script src="js/decor.js"></script>
 <script src="js/render.js"></script>
@@ -85,6 +87,7 @@
 <script src="js/tourillons.js"></script>
 <script src="js/notice.js"></script>
 <script src="js/avap.js"></script>
+<script src="js/comparer.js"></script>
 <script src="js/cours.js"></script>
 <script src="js/cours-fixations.js"></script>
 <script src="js/ui-asm.js"></script>
@@ -100,6 +103,10 @@
 <script src="js/tiroirs.js"></script>
 <script src="js/temoins.js"></script>
 <script src="js/vues.js"></script>
+<script src="js/plusieurs.js"></script>
+<script src="js/jour.js"></script>
+<script src="js/mp4.js"></script>
+<script src="js/drone.js"></script>
 <script src="js/recal.js"></script>
 <script src="js/studio.js"></script>
 <script src="js/murs.js"></script>
@@ -132,6 +139,9 @@
 <script src="js/etapes-ui.js"></script>
 <script src="js/etiquettes.js"></script>
 <script src="js/dictee.js"></script>
+<script src="js/vie-gestes.js"></script>
+<script src="js/vie.js"></script>
+<script src="js/vie-ui.js"></script>
 <script src="js/cours-van.js"></script>
 <script src="js/van-donnees.js"></script>
 <script src="js/van.js"></script>
@@ -139,7 +149,10 @@
 <script src="js/van-reseaux.js"></script>
 <script src="js/van-ui.js"></script>
 <script src="js/guide.js"></script>
+<script src="js/seul.js"></script>
+<script src="js/demo-villa.js"></script>
 <script src="js/main.js"></script>
+<script src="js/visite.js"></script>
 <script src="commun/atelier.js"></script>
 <script src="js/sauve.js"></script>
 </body>
